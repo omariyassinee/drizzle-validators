@@ -65,6 +65,7 @@
 	"scripts": {
 		"build": "bun ./build.ts && tsc -p tsconfig.build.json",
 		"typecheck": "bun check",
+		"format": "bun fmt",
 		"test": "bun test",
 		"prepublishOnly": "npm run build"
 	},

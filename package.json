@@ -1,5 +1,5 @@
 {
-  "name": "drizzle-validators-monorepo",
+  "name": "drizzle-validators",
   "private": true,
   "workspaces": [
     "packages/*",
@@ -9,6 +9,7 @@
     "test": "bun run --filter='drizzle-validators' test",
     "build": "bun run --filter='drizzle-validators' build",
     "typecheck": "bun run --filter='*' typecheck",
+    "format": "bun run --filter='./packages/*' format",
     "typecheck:pkg": "bun run --filter='drizzle-validators' typecheck",
     "test:playgrounds": "bun run build && bun run --filter='./playgrounds/*' test"
   }

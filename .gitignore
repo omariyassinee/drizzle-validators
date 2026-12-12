@@ -26,6 +26,8 @@ logs/
 
 # caches & IDEs
 .cache/
+.vite/
+.turbo/
 .eslintcache
 *.tsbuildinfo
 .idea/
@@ -33,12 +35,21 @@ logs/
 .zed/
 .zcode/
 .DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
 
-
+# AI & tooling artifacts
 .agents/
 .claude/
+.kilo/
+repomix-output.md
 
+# local docs, reports & generated
 reports/
 validators/
 docs/
 skills/
+suggestions/
+bugs/
