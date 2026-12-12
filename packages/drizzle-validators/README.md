@@ -26,12 +26,12 @@ import { defineConfig } from 'vite';
 import { drizzleValidators } from 'drizzle-validators';
 
 export default defineConfig({
-  plugins: [
-    drizzleValidators('zod', {
-      schemaPath: './src/db/schema.ts',
-      // outputPath: './validators' // optional: write files for inspection
-    }),
-  ],
+	plugins: [
+		drizzleValidators('zod', {
+			schemaPath: './src/db/schema.ts',
+			// outputPath: './validators' // optional: write files for inspection
+		}),
+	],
 });
 ```
 
@@ -66,23 +66,25 @@ Drizzle-generated schemas reflect raw database column constraints. When building
 The `refineZSchema` helper is exported directly by your virtual modules (or from `drizzle-validators/refine` for standalone files):
 
 ```ts
-import * as z from "zod";
-import { insertSchema, refineZSchema } from "virtual:drizzle-validators/usersTable";
+import * as z from 'zod';
+import { insertSchema, refineZSchema } from 'virtual:drizzle-validators/usersTable';
 
 export const insertUserSchema = refineZSchema(insertSchema, (fields) => ({
-  // 1. Add extra validations (e.g., min age, regex, etc.)
-  age: fields.age.min(18, { error: "You must be at least 18 years old to register" }),
+	// 1. Add extra validations (e.g., min age, regex, etc.)
+	age: fields.age.min(18, { error: 'You must be at least 18 years old to register' }),
 
-  // 2. Extend unions, enums, or transformations
-  role: fields.role.or(z.literal("superadmin")),
+	// 2. Extend unions, enums, or transformations
+	role: fields.role.or(z.literal('superadmin')),
 
-  // 3. Override errors or replace a field's core validator while preserving wrappers
-  email: fields.email.as(z.email({
-    error: "Please provide a valid email address",
-  })),
+	// 3. Override errors or replace a field's core validator while preserving wrappers
+	email: fields.email.as(
+		z.email({
+			error: 'Please provide a valid email address',
+		}),
+	),
 
-  // 4. Assign a raw schema to replace a field wholesale
-  displayName: z.string().min(2),
+	// 4. Assign a raw schema to replace a field wholesale
+	displayName: z.string().min(2),
 }));
 ```
 
@@ -93,7 +95,7 @@ export const insertUserSchema = refineZSchema(insertSchema, (fields) => ({
 - **Wrapper-preserving replacement**: Use `.as(newSchema)` to replace a field's core validator while retaining outer wrappers. Pass `{ transferChecks: false }` to omit inherited column checks.
 - **Explicit wrapper controls**: `.unwrap()`, `.required()`, and `.nonnullable()` make wrapper changes visible in the refinement expression.
 - **Native Zod formats**: Use `.as(z.email())`, `.as(z.url())`, or `.as(z.uuid())`; format-specific aliases and `.format()` are intentionally not part of the API.
-- **Validator callback argument**: The callback receives **only** the fields proxy — the Zod namespace is intentionally *not* injected as a second argument. Materializing `z` would pull Zod's full export graph (~454 KB minified) into every consumer bundle, breaking tree-shaking. Import the named builders you need yourself (`import { email, string } from "zod"`).
+- **Validator callback argument**: The callback receives **only** the fields proxy — the Zod namespace is intentionally _not_ injected as a second argument. Materializing `z` would pull Zod's full export graph (~454 KB minified) into every consumer bundle, breaking tree-shaking. Import the named builders you need yourself (`import { email, string } from "zod"`).
 - **Full TypeScript Type Safety**: Preserves the exact inferred types of all untouched fields while accurately typing modified fields.
 
 ### Valibot (`refineVSchema`)
@@ -101,27 +103,27 @@ export const insertUserSchema = refineZSchema(insertSchema, (fields) => ({
 Valibot-target virtual modules export `refineVSchema` (from `drizzle-validators/refine/valibot` for standalone files) with the same API contract — `.as()`, `.pipe()`, `.setError()`, `.required()`, `.nonnullable()`, and the declarative `errorMap`:
 
 ```ts
-import * as v from "valibot";
-import { insertSchema, refineVSchema } from "virtual:drizzle-validators/usersTable";
+import * as v from 'valibot';
+import { insertSchema, refineVSchema } from 'virtual:drizzle-validators/usersTable';
 
 export const insertUserSchema = refineVSchema(insertSchema, (fields) => ({
-  // 1. Add extra validations
-  age: fields.age.pipe(v.minValue(18, "You must be at least 18")),
+	// 1. Add extra validations
+	age: fields.age.pipe(v.minValue(18, 'You must be at least 18')),
 
-  // 2. Replace a field's core validator while preserving wrappers
-  email: fields.email.as(v.pipe(v.string(), v.email("Please provide a valid email"))),
+	// 2. Replace a field's core validator while preserving wrappers
+	email: fields.email.as(v.pipe(v.string(), v.email('Please provide a valid email'))),
 
-  // 3. Override errors
-  nickname: fields.nickname.setError("Nickname is required"),
+	// 3. Override errors
+	nickname: fields.nickname.setError('Nickname is required'),
 
-  // 4. Native v.pipe(fields.col, ...) also works
-  displayName: v.pipe(fields.displayName, v.minLength(2)),
+	// 4. Native v.pipe(fields.col, ...) also works
+	displayName: v.pipe(fields.displayName, v.minLength(2)),
 }));
 
 // Declarative error map (2-arg form)
 export const mapped = refineVSchema(insertSchema, {
-  age: { min_value: "Too young" },
-  email: { required: "Email is required" },
+	age: { min_value: 'Too young' },
+	email: { required: 'Email is required' },
 });
 ```
 
@@ -130,22 +132,22 @@ export const mapped = refineVSchema(insertSchema, {
 The plugin takes the validator target as its **first, required argument**, and
 an optional options object as its second: `drizzleValidators(target, options?)`.
 
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `schemaPath` | `string` | *(Optional)* | Path to your server Drizzle schema file. Auto-detected from `drizzle.config.ts` if omitted. |
-| `tables` | `string[]` | *Auto-detected* | Table export names to include |
-| `moduleId` | `string` | `'virtual:drizzle-validators'` | Base virtual module specifier (target-agnostic). |
-| `bufferAs` | `"throw" \| "keep"` | `"throw"` | Policy for Node-only `Buffer` columns: fail generation (`throw`) or emit the instance check deliberately for server-only codebases (`keep`). |
-| `outputPath` | `string` | *Internal* | Path to write generated files for inspection. Omitted by default — types remain internal. |
-| `splitByTable` | `boolean` | `true` | When `true`, generates individual per-table files plus a barrel `index.ts`. |
-| `useCache` | `boolean` | `false` | **Dev-only.** Opt into the result caches (in-memory session cache + disk cache) for the dev session; caches never participate in builds. |
-| `regenOnBuild` | `boolean` | `false` | Regenerate during production builds. Default: builds never generate — virtual modules are served from previously written generated files. |
-| `emitRootDts` | `boolean` | `false` | Also emit `virtual-drizzle-validators.d.ts` into the project tree. Only needed when your tsconfig opts out of `@types` auto-inclusion (`types: []`, custom `typeRoots`) or `node_modules` is read-only. |
+| Option         | Type                | Default                        | Description                                                                                                                                                                                             |
+| :------------- | :------------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schemaPath`   | `string`            | _(Optional)_                   | Path to your server Drizzle schema file. Auto-detected from `drizzle.config.ts` if omitted.                                                                                                             |
+| `tables`       | `string[]`          | _Auto-detected_                | Table export names to include                                                                                                                                                                           |
+| `moduleId`     | `string`            | `'virtual:drizzle-validators'` | Base virtual module specifier (target-agnostic).                                                                                                                                                        |
+| `bufferAs`     | `"throw" \| "keep"` | `"throw"`                      | Policy for Node-only `Buffer` columns: fail generation (`throw`) or emit the instance check deliberately for server-only codebases (`keep`).                                                            |
+| `outputPath`   | `string`            | _Internal_                     | Path to write generated files for inspection. Omitted by default — types remain internal.                                                                                                               |
+| `splitByTable` | `boolean`           | `true`                         | When `true`, generates individual per-table files plus a barrel `index.ts`.                                                                                                                             |
+| `useCache`     | `boolean`           | `false`                        | **Dev-only.** Opt into the result caches (in-memory session cache + disk cache) for the dev session; caches never participate in builds.                                                                |
+| `regenOnBuild` | `boolean`           | `false`                        | Regenerate during production builds. Default: builds never generate — virtual modules are served from previously written generated files.                                                               |
+| `emitRootDts`  | `boolean`           | `false`                        | Also emit `virtual-drizzle-validators.d.ts` into the project tree. Only needed when your tsconfig opts out of `@types` auto-inclusion (`types: []`, custom `typeRoots`) or `node_modules` is read-only. |
 
 ### Builds don't generate by default (`regenOnBuild`)
 
 ```ts
-drizzleValidators("zod", { regenOnBuild: true }) // opts back into build-time generation
+drizzleValidators('zod', { regenOnBuild: true }); // opts back into build-time generation
 ```
 
 By default, `vite build` **never generates schemas**: the virtual modules are
@@ -216,11 +218,11 @@ can emit plain, bundle-safe code for any of them via the required first argument
 (`drizzle-orm/<target>` must exist in your drizzle-orm version, and the target
 library must be installed):
 
-| Target | First argument | Generated import line |
-| :--- | :--- | :--- |
-| Zod *(default)* | `drizzleValidators("zod", ...)` | `import * as z from 'zod'` |
-| Valibot | `drizzleValidators("valibot", ...)` | `import * as v from 'valibot'` |
-| TypeBox | `drizzleValidators("typebox", ...)` | `import * as t from 'typebox'` |
+| Target          | First argument                      | Generated import line          |
+| :-------------- | :---------------------------------- | :----------------------------- |
+| Zod _(default)_ | `drizzleValidators("zod", ...)`     | `import * as z from 'zod'`     |
+| Valibot         | `drizzleValidators("valibot", ...)` | `import * as v from 'valibot'` |
+| TypeBox         | `drizzleValidators("typebox", ...)` | `import * as t from 'typebox'` |
 
 The virtual module id (`virtual:drizzle-validators`) and the ambient types file
 (`virtual-drizzle-validators.d.ts`) are target-agnostic — the generated import
@@ -228,10 +230,10 @@ line inside the module is what tells you which library it is.
 
 ```ts
 // vite.config.ts
-drizzleValidators("valibot", { schemaPath: "./src/db/schema.ts" })
+drizzleValidators('valibot', { schemaPath: './src/db/schema.ts' });
 
 // anywhere in client or server code
-import { insertSchema } from "virtual:drizzle-validators/usersTable";
+import { insertSchema } from 'virtual:drizzle-validators/usersTable';
 ```
 
 Behavior notes:
@@ -246,7 +248,6 @@ Behavior notes:
   **optional peer dependencies** — install the one you use.
 - Node-only `Buffer` columns cannot reach client bundles: generation fails with
   an actionable message unless `bufferAs: "keep"` (same policy for all targets).
-
 
 ## 📄 License
 

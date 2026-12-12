@@ -1,8 +1,8 @@
-import * as v from "valibot";
-import { DrizzleValidatorsError } from "./errors";
-import { MAP_ERROR, isPlainObject, type ErrorMessage } from "./error-map";
-import type { AnyValibotNode } from "./valibot-refine";
-export { unwrapAllV } from "./valibot-refine";
+import * as v from 'valibot';
+import { DrizzleValidatorsError } from './errors';
+import { MAP_ERROR, isPlainObject, type ErrorMessage } from './error-map';
+import type { AnyValibotNode } from './valibot-refine';
+export { unwrapAllV } from './valibot-refine';
 
 // ───────────────────────── Public Types ─────────────────────────
 //
@@ -56,63 +56,63 @@ export type FieldErrorMapV = {
 // ───────────────────────── Runtime Engine ─────────────────────────
 
 const VALID_MAP_KEYS: ReadonlySet<string> = new Set([
-	"default",
-	"required",
-	"null",
-	"invalid_type",
-	"invalid_value",
-	"invalid_union",
-	"unrecognized_keys",
-	"custom",
-	"min",
-	"max",
-	"too_small",
-	"too_big",
-	"min_length",
-	"max_length",
-	"length",
-	"int",
-	"integer",
-	"multiple_of",
-	"not_multiple_of",
-	"min_value",
-	"max_value",
-	"gt_value",
-	"lt_value",
-	"value",
-	"format",
-	"invalid_format",
-	"regex",
-	"starts_with",
-	"ends_with",
-	"includes",
+	'default',
+	'required',
+	'null',
+	'invalid_type',
+	'invalid_value',
+	'invalid_union',
+	'unrecognized_keys',
+	'custom',
+	'min',
+	'max',
+	'too_small',
+	'too_big',
+	'min_length',
+	'max_length',
+	'length',
+	'int',
+	'integer',
+	'multiple_of',
+	'not_multiple_of',
+	'min_value',
+	'max_value',
+	'gt_value',
+	'lt_value',
+	'value',
+	'format',
+	'invalid_format',
+	'regex',
+	'starts_with',
+	'ends_with',
+	'includes',
 	// string formats
-	"email",
-	"uuid",
-	"url",
-	"ipv4",
-	"ipv6",
-	"iso_date",
-	"iso_time",
-	"iso_date_time",
-	"iso_timestamp",
-	"base64",
-	"credit_card",
-	"decimal",
-	"digits",
-	"emoji",
-	"hexadecimal",
-	"hex_color",
-	"octal",
-	"slug",
-	"ulid",
-	"nanoid",
-	"cuid2",
-	"bic",
-	"iban",
-	"mac",
-	"mac48",
-	"mac64",
+	'email',
+	'uuid',
+	'url',
+	'ipv4',
+	'ipv6',
+	'iso_date',
+	'iso_time',
+	'iso_date_time',
+	'iso_timestamp',
+	'base64',
+	'credit_card',
+	'decimal',
+	'digits',
+	'emoji',
+	'hexadecimal',
+	'hex_color',
+	'octal',
+	'slug',
+	'ulid',
+	'nanoid',
+	'cuid2',
+	'bic',
+	'iban',
+	'mac',
+	'mac48',
+	'mac64',
 ]);
 
 /** Parent format fallback when a versioned format key is not set. */
@@ -120,49 +120,49 @@ const FORMAT_PARENT: Readonly<Record<string, string>> = {};
 
 /** Keys that only ever fire on the core schema, never on a pipe action. */
 const CORE_ONLY_KEYS: ReadonlySet<string> = new Set([
-	"required",
-	"null",
-	"invalid_type",
-	"invalid_value",
-	"invalid_union",
-	"unrecognized_keys",
+	'required',
+	'null',
+	'invalid_type',
+	'invalid_value',
+	'invalid_union',
+	'unrecognized_keys',
 ]);
 
 const SPECIFIC_FORMAT_ACTIONS: ReadonlySet<string> = new Set([
-	"regex",
-	"starts_with",
-	"ends_with",
-	"includes",
-	"email",
-	"uuid",
-	"url",
-	"ipv4",
-	"ipv6",
-	"iso_date",
-	"iso_time",
-	"iso_date_time",
-	"iso_timestamp",
-	"base64",
-	"credit_card",
-	"decimal",
-	"digits",
-	"emoji",
-	"hexadecimal",
-	"hex_color",
-	"octal",
-	"slug",
-	"ulid",
-	"nanoid",
-	"cuid2",
-	"bic",
-	"iban",
-	"mac",
-	"mac48",
-	"mac64",
+	'regex',
+	'starts_with',
+	'ends_with',
+	'includes',
+	'email',
+	'uuid',
+	'url',
+	'ipv4',
+	'ipv6',
+	'iso_date',
+	'iso_time',
+	'iso_date_time',
+	'iso_timestamp',
+	'base64',
+	'credit_card',
+	'decimal',
+	'digits',
+	'emoji',
+	'hexadecimal',
+	'hex_color',
+	'octal',
+	'slug',
+	'ulid',
+	'nanoid',
+	'cuid2',
+	'bic',
+	'iban',
+	'mac',
+	'mac48',
+	'mac64',
 ]);
 
 export function normalizeVEntry(entry: unknown, field: string): FieldErrorMapV {
-	if (typeof entry === "string" || typeof entry === "function") {
+	if (typeof entry === 'string' || typeof entry === 'function') {
 		return { default: entry as ErrorMessage };
 	}
 	if (!isPlainObject(entry)) {
@@ -174,11 +174,9 @@ export function normalizeVEntry(entry: unknown, field: string): FieldErrorMapV {
 	for (const [key, value] of Object.entries(entry)) {
 		if (value === undefined) continue;
 		if (!VALID_MAP_KEYS.has(key)) {
-			throw new DrizzleValidatorsError(
-				`Unknown error map key "${key}" on field "${field}".`,
-			);
+			throw new DrizzleValidatorsError(`Unknown error map key "${key}" on field "${field}".`);
 		}
-		if (typeof value !== "string" && typeof value !== "function") {
+		if (typeof value !== 'string' && typeof value !== 'function') {
 			throw new DrizzleValidatorsError(
 				`Error map entry "${field}.${key}" must be a string or a function, received ${typeof value}.`,
 			);
@@ -189,17 +187,15 @@ export function normalizeVEntry(entry: unknown, field: string): FieldErrorMapV {
 }
 
 export function mapOfV(message: unknown): FieldErrorMapV | undefined {
-	return typeof message === "function"
-		? (message as { [MAP_ERROR]?: FieldErrorMapV })[MAP_ERROR]
-		: undefined;
+	return typeof message === 'function' ? (message as { [MAP_ERROR]?: FieldErrorMapV })[MAP_ERROR] : undefined;
 }
 
 /** True when `node.message` carries an explicit user-authored error. */
 export function isAuthoredVMessage(node: { message?: unknown }): boolean {
-	if (typeof node.message === "function") {
+	if (typeof node.message === 'function') {
 		return mapOfV(node.message) === undefined;
 	}
-	return typeof node.message === "string";
+	return typeof node.message === 'string';
 }
 
 /**
@@ -208,94 +204,77 @@ export function isAuthoredVMessage(node: { message?: unknown }): boolean {
  * evaluator). Schema-kind issues resolve required/null/invalid_type
  * variants; validation-kind issues resolve per-action keys.
  */
-export function candidateVKeys(issue: {
-	kind?: string;
-	type?: string;
-	input?: unknown;
-}): string[] {
-	if (issue.kind === "validation") {
+export function candidateVKeys(issue: { kind?: string; type?: string; input?: unknown }): string[] {
+	if (issue.kind === 'validation') {
 		switch (issue.type) {
-			case "min_length":
-			case "non_empty":
-				return ["min_length", "min", "too_small"];
-			case "max_length":
-				return ["max_length", "max", "too_big"];
-			case "length":
-				return ["length", "too_small", "too_big"];
-			case "min_value":
-			case "gt_value":
-				return ["min", "too_small"];
-			case "max_value":
-			case "lt_value":
-				return ["max", "too_big"];
-			case "integer":
-			case "safe_integer":
-				return ["int"];
-			case "multiple_of":
-				return ["multiple_of", "not_multiple_of"];
-			case "value":
-				return ["value", "invalid_value"];
-			case "check":
-			case "raw_check":
-			case "partial_check":
-				return ["custom"];
+			case 'min_length':
+			case 'non_empty':
+				return ['min_length', 'min', 'too_small'];
+			case 'max_length':
+				return ['max_length', 'max', 'too_big'];
+			case 'length':
+				return ['length', 'too_small', 'too_big'];
+			case 'min_value':
+			case 'gt_value':
+				return ['min', 'too_small'];
+			case 'max_value':
+			case 'lt_value':
+				return ['max', 'too_big'];
+			case 'integer':
+			case 'safe_integer':
+				return ['int'];
+			case 'multiple_of':
+				return ['multiple_of', 'not_multiple_of'];
+			case 'value':
+				return ['value', 'invalid_value'];
+			case 'check':
+			case 'raw_check':
+			case 'partial_check':
+				return ['custom'];
 			default:
-				if (SPECIFIC_FORMAT_ACTIONS.has(issue.type ?? "")) {
-					return [issue.type ?? "", "format", "invalid_format"];
+				if (SPECIFIC_FORMAT_ACTIONS.has(issue.type ?? '')) {
+					return [issue.type ?? '', 'format', 'invalid_format'];
 				}
 				return [];
 		}
 	}
 	// schema-kind issues
-	if (issue.input === undefined) return ["required", "invalid_type"];
-	if (issue.input === null) return ["null", "invalid_type"];
-	if (
-		issue.type === "picklist" ||
-		issue.type === "literal" ||
-		issue.type === "enum" ||
-		issue.type === "enum_"
-	) {
-		return ["invalid_value", "invalid_type"];
+	if (issue.input === undefined) return ['required', 'invalid_type'];
+	if (issue.input === null) return ['null', 'invalid_type'];
+	if (issue.type === 'picklist' || issue.type === 'literal' || issue.type === 'enum' || issue.type === 'enum_') {
+		return ['invalid_value', 'invalid_type'];
 	}
-	if (issue.type === "strict_object") return ["unrecognized_keys"];
-	if (issue.type === "union" || issue.type === "variant") {
-		return ["invalid_union", "invalid_type"];
+	if (issue.type === 'strict_object') return ['unrecognized_keys'];
+	if (issue.type === 'union' || issue.type === 'variant') {
+		return ['invalid_union', 'invalid_type'];
 	}
-	return ["invalid_type"];
+	return ['invalid_type'];
 }
 
 type VIssueLike = { message?: string; kind?: string };
 
-function evaluateVCandidates(
-	map: FieldErrorMapV,
-	keys: string[],
-	issue: VIssueLike,
-): string | undefined {
-	for (const key of [...keys, "default"]) {
+function evaluateVCandidates(map: FieldErrorMapV, keys: string[], issue: VIssueLike): string | undefined {
+	for (const key of [...keys, 'default']) {
 		let entry = map[key];
-		if (entry === undefined && key === "int") entry = map.integer;
-		if (entry === undefined && key === "min") entry = map.min_value ?? map.gt_value;
-		if (entry === undefined && key === "max") entry = map.max_value ?? map.lt_value;
+		if (entry === undefined && key === 'int') entry = map.integer;
+		if (entry === undefined && key === 'min') entry = map.min_value ?? map.gt_value;
+		if (entry === undefined && key === 'max') entry = map.max_value ?? map.lt_value;
 		if (entry === undefined) continue;
-		const resolved =
-			typeof entry === "function" ? entry(issue as never) : entry;
+		const resolved = typeof entry === 'function' ? entry(issue as never) : entry;
 		if (resolved !== undefined) return resolved;
 	}
 	return undefined;
 }
 
-function makeVFallbackHandler(
-	map: FieldErrorMapV,
-	isAction: boolean,
-): (issue: VIssueLike) => string {
+function makeVFallbackHandler(map: FieldErrorMapV, isAction: boolean): (issue: VIssueLike) => string {
 	const handler = (issue: VIssueLike): string => {
 		// Core-level handlers must not intercept action-issue messages (the
 		// action's own handler already ran); zod's engine has the same rule.
-		if (!isAction && issue.kind === "validation") {
-			return issue.message ?? "";
+		if (!isAction && issue.kind === 'validation') {
+			return issue.message ?? '';
 		}
 		const keys = candidateVKeys(issue);
-		return evaluateVCandidates(map, keys, issue) ?? issue.message ?? "";
+		return evaluateVCandidates(map, keys, issue) ?? issue.message ?? '';
 	};
 	Object.defineProperty(handler, MAP_ERROR, {
 		value: map,
@@ -322,17 +301,12 @@ function touchesVChecks(map: FieldErrorMapV): boolean {
 export function applyErrorMapToCoreV(
 	core: AnyValibotNode,
 	entry: FieldErrorMapV,
-	cloneNode: <T extends object>(
-		node: T,
-		overrides?: Record<string, unknown>,
-	) => T,
+	cloneNode: <T extends object>(node: T, overrides?: Record<string, unknown>) => T,
 ): AnyValibotNode {
 	if (Object.keys(entry).length === 0) return core;
 	const def = core as Record<string, unknown>;
 	const isPiped = Array.isArray(def.pipe) && def.pipe.length > 0;
-	const actions: AnyValibotNode[] = isPiped
-		? ((def.pipe as AnyValibotNode[]).slice(1) as AnyValibotNode[])
-		: [];
+	const actions: AnyValibotNode[] = isPiped ? ((def.pipe as AnyValibotNode[]).slice(1) as AnyValibotNode[]) : [];
 	const base = isPiped ? (def.pipe as AnyValibotNode[])[0]! : core;
 
 	let nextBase = base;
@@ -342,26 +316,17 @@ export function applyErrorMapToCoreV(
 		// without erasing the ones it does not.
 		const prev = mapOfV((base as { message?: unknown }).message);
 		nextBase = cloneNode(base as object, {
-			message: makeVFallbackHandler(
-				prev ? { ...prev, ...entry } : entry,
-				false,
-			),
+			message: makeVFallbackHandler(prev ? { ...prev, ...entry } : entry, false),
 		}) as AnyValibotNode;
 	}
 
 	let nextActions = actions;
 	if (touchesVChecks(entry) && actions.length > 0) {
 		nextActions = actions.map((action) => {
-			if (
-				!isAuthoredVMessage(action as { message?: unknown }) &&
-				action.type !== "metadata"
-			) {
+			if (!isAuthoredVMessage(action as { message?: unknown }) && action.type !== 'metadata') {
 				const prev = mapOfV((action as { message?: unknown }).message);
 				return cloneNode(action as object, {
-					message: makeVFallbackHandler(
-						prev ? { ...prev, ...entry } : entry,
-						true,
-					),
+					message: makeVFallbackHandler(prev ? { ...prev, ...entry } : entry, true),
 				}) as AnyValibotNode;
 			}
 			return action;
@@ -389,18 +354,12 @@ type VObjectFieldMaps = Record<string, FieldErrorMapV>;
 export function makeVObjectHandler(
 	fieldMaps: VObjectFieldMaps,
 ): (issue: VIssueLike & { path?: Array<{ key?: PropertyKey }> }) => string {
-	const handler = (
-		issue: VIssueLike & { path?: Array<{ key?: PropertyKey }> },
-	): string => {
-		if (issue.kind === "validation") return issue.message ?? "";
+	const handler = (issue: VIssueLike & { path?: Array<{ key?: PropertyKey }> }): string => {
+		if (issue.kind === 'validation') return issue.message ?? '';
 		const key = issue.path?.[0]?.key;
-		const map = typeof key === "string" ? fieldMaps[key] : undefined;
-		if (!map) return issue.message ?? "";
-		return (
-			evaluateVCandidates(map, candidateVKeys(issue), issue) ??
-			issue.message ??
-			""
-		);
+		const map = typeof key === 'string' ? fieldMaps[key] : undefined;
+		if (!map) return issue.message ?? '';
+		return evaluateVCandidates(map, candidateVKeys(issue), issue) ?? issue.message ?? '';
 	};
 	Object.defineProperty(handler, MAP_ERROR, {
 		value: fieldMaps,
@@ -411,12 +370,8 @@ export function makeVObjectHandler(
 }
 
 /** Extracts an object handler's installed field maps, if any. */
-export function objectFieldMapsOf(
-	message: unknown,
-): VObjectFieldMaps | undefined {
-	return typeof message === "function"
-		? ((message as { [MAP_ERROR]?: VObjectFieldMaps })[MAP_ERROR] as
-				| VObjectFieldMaps
-				| undefined)
+export function objectFieldMapsOf(message: unknown): VObjectFieldMaps | undefined {
+	return typeof message === 'function'
+		? ((message as { [MAP_ERROR]?: VObjectFieldMaps })[MAP_ERROR] as VObjectFieldMaps | undefined)
 		: undefined;
 }

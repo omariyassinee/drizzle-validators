@@ -8,13 +8,9 @@
  * source code for that library.
  */
 
-export type ValidatorTarget = "zod" | "valibot" | "typebox";
+export type ValidatorTarget = 'zod' | 'valibot' | 'typebox';
 
-export const VALIDATOR_TARGETS: readonly ValidatorTarget[] = [
-	"zod",
-	"valibot",
-	"typebox",
-];
+export const VALIDATOR_TARGETS: readonly ValidatorTarget[] = ['zod', 'valibot', 'typebox'];
 
 /**
  * Single source of truth for the packages whose installed versions feed the
@@ -22,9 +18,9 @@ export const VALIDATOR_TARGETS: readonly ValidatorTarget[] = [
  * and `dependencyFingerprint` in cache.ts both read from here.
  */
 export const DEPENDENCY_PACKAGES: Record<ValidatorTarget, string[]> = {
-	zod: ["drizzle-orm", "drizzle-zod", "zod"],
-	valibot: ["drizzle-orm", "valibot"],
-	typebox: ["drizzle-orm", "typebox"],
+	zod: ['drizzle-orm', 'drizzle-zod', 'zod'],
+	valibot: ['drizzle-orm', 'valibot'],
+	typebox: ['drizzle-orm', 'typebox'],
 };
 
 /**
@@ -35,7 +31,7 @@ export const DEPENDENCY_PACKAGES: Record<ValidatorTarget, string[]> = {
  * emitted deliberately for server-only codebases ("keep").
  */
 export interface EmitContext {
-	bufferAs: "throw" | "keep";
+	bufferAs: 'throw' | 'keep';
 	/** Current recursion depth (guards cyclic/excessively nested schemas). */
 	depth: number;
 }

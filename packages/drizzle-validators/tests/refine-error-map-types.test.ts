@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
-import { z } from "zod";
-import { refineZSchema } from "../src/refine";
+import { expect, test } from 'bun:test';
+import { z } from 'zod';
+import { refineZSchema } from '../src/refine';
 
 // ───────────────────────── Compile-Time Type Tests ─────────────────────────
 // These are validated by `bun run typecheck` (tsc --noEmit). The `@ts-expect-error`
@@ -11,7 +11,7 @@ const base = z.object({
 	name: z.string(),
 	email: z.string(),
 	age: z.number(),
-	role: z.enum(["a", "b"]),
+	role: z.enum(['a', 'b']),
 	code: z.string(),
 });
 
@@ -20,7 +20,7 @@ const base = z.object({
 // (applyErrorMapToShape throws on unknown fields at runtime).
 void (() =>
 	// @ts-expect-error - unknown field "emial" must fail
-	refineZSchema(base, { emial: "typo" }));
+	refineZSchema(base, { emial: 'typo' }));
 
 // ── Unknown field key in 3-arg map ──
 // The 3-arg map is typed loosely (SchemaErrorMapLoose — TS cannot resolve
@@ -31,71 +31,71 @@ void (() =>
 
 // ── Wrong key per core type ──
 // @ts-expect-error - `int` is not legal on a string field
-refineZSchema(base, { name: { int: "nope" } });
+refineZSchema(base, { name: { int: 'nope' } });
 
 // @ts-expect-error - `email` is not legal on a number field
-refineZSchema(base, { age: { email: "nope" } });
+refineZSchema(base, { age: { email: 'nope' } });
 
 // @ts-expect-error - `min` is not legal on an enum field
-refineZSchema(base, { role: { min: "nope" } });
+refineZSchema(base, { role: { min: 'nope' } });
 
 // @ts-expect-error - `regex` is not legal on a number field
-refineZSchema(base, { age: { regex: "nope" } });
+refineZSchema(base, { age: { regex: 'nope' } });
 
 // ── Positive: string keys on a string field ──
 refineZSchema(base, {
 	name: {
-		required: "required",
-		null: "null",
-		invalid_type: "type",
-		min: "min",
-		max: "max",
-		min_length: "min_length",
-		max_length: "max_length",
-		length: "length",
-		format: "format",
-		invalid_format: "invalid_format",
-		regex: "regex",
-		starts_with: "starts_with",
-		ends_with: "ends_with",
-		includes: "includes",
-		email: "email",
-		uuid: "uuid",
-		url: "url",
-		custom: "custom",
-		default: "default",
+		required: 'required',
+		null: 'null',
+		invalid_type: 'type',
+		min: 'min',
+		max: 'max',
+		min_length: 'min_length',
+		max_length: 'max_length',
+		length: 'length',
+		format: 'format',
+		invalid_format: 'invalid_format',
+		regex: 'regex',
+		starts_with: 'starts_with',
+		ends_with: 'ends_with',
+		includes: 'includes',
+		email: 'email',
+		uuid: 'uuid',
+		url: 'url',
+		custom: 'custom',
+		default: 'default',
 	},
 });
 
 // ── Positive: number keys on a number field ──
 refineZSchema(base, {
 	age: {
-		required: "required",
-		null: "null",
-		invalid_type: "type",
-		min: "min",
-		max: "max",
-		too_small: "too_small",
-		too_big: "too_big",
-		int: "int",
-		multiple_of: "multiple_of",
-		not_multiple_of: "not_multiple_of",
-		custom: "custom",
-		default: "default",
+		required: 'required',
+		null: 'null',
+		invalid_type: 'type',
+		min: 'min',
+		max: 'max',
+		too_small: 'too_small',
+		too_big: 'too_big',
+		int: 'int',
+		multiple_of: 'multiple_of',
+		not_multiple_of: 'not_multiple_of',
+		custom: 'custom',
+		default: 'default',
 	},
 });
 
 // ── Positive: enum keys on an enum field ──
 refineZSchema(base, {
 	role: {
-		required: "required",
-		invalid_value: "invalid_value",
-		default: "default",
+		required: 'required',
+		invalid_value: 'invalid_value',
+		default: 'default',
 	},
 });
 
 // ── Positive: string shorthand and function shorthand ──
-refineZSchema(base, { name: "Name required" });
+refineZSchema(base, { name: 'Name required' });
 refineZSchema(base, { name: (issue) => `bad ${issue.code}` });
 
 // ── Positive: .as(z.email()) keeps string keys ──
@@ -106,11 +106,11 @@ refineZSchema(
 	}),
 	{
 		email: {
-			required: "required",
-			email: "email",
-			format: "format",
-			min: "min",
-			max: "max",
+			required: 'required',
+			email: 'email',
+			format: 'format',
+			min: 'min',
+			max: 'max',
 		},
 	},
 );
@@ -123,8 +123,8 @@ refineZSchema(
 	}),
 	{
 		confirmPassword: {
-			required: "Please confirm",
-			min: "At least 8 characters",
+			required: 'Please confirm',
+			min: 'At least 8 characters',
 		},
 	},
 );
@@ -137,8 +137,8 @@ refineZSchema(
 	}),
 	{
 		code: {
-			int: "Whole number",
-			multiple_of: "Multiple of",
+			int: 'Whole number',
+			multiple_of: 'Multiple of',
 		},
 	},
 );
@@ -149,7 +149,7 @@ refineZSchema(
 		code: fields.code.as(z.number()),
 	}),
 	{
-		code: { regex: "nope" },
+		code: { regex: 'nope' },
 	},
 );
 
@@ -165,7 +165,7 @@ refineZSchema(trickyBase, (fields) => ({
 }));
 
 // ── Positive: inferred output type is a ZodObject ──
-const mapped = refineZSchema(base, { name: "Name required" });
+const mapped = refineZSchema(base, { name: 'Name required' });
 const _check: z.ZodObject<any> = mapped;
 expect(_check).toBeDefined();
 
@@ -175,18 +175,18 @@ const withVirtual = refineZSchema(
 	(fields) => ({
 		confirmPassword: z.string().min(8),
 	}),
-	{ confirmPassword: { required: "Please confirm" } },
+	{ confirmPassword: { required: 'Please confirm' } },
 );
 type VirtualShape = z.infer<typeof withVirtual>;
 const _virtual: VirtualShape = {
-	name: "n",
-	email: "e",
+	name: 'n',
+	email: 'e',
 	age: 1,
-	role: "a",
-	code: "c",
-	confirmPassword: "password",
+	role: 'a',
+	code: 'c',
+	confirmPassword: 'password',
 };
-expect(_virtual.confirmPassword).toBe("password");
+expect(_virtual.confirmPassword).toBe('password');
 
 // ── Positive: error map never changes inferred types ──
 const unmapped = refineZSchema(base, (fields) => ({
@@ -197,7 +197,7 @@ const mapped2 = refineZSchema(
 	(fields) => ({
 		age: fields.age.min(18),
 	}),
-	{ age: { min: "Must be 18+" } },
+	{ age: { min: 'Must be 18+' } },
 );
 type UnmappedShape = z.infer<typeof unmapped>;
 type MappedShape = z.infer<typeof mapped2>;
@@ -207,42 +207,39 @@ expect(_same).toBeDefined();
 expect(_same2).toBeDefined();
 
 // ── Runtime sanity: the type-tested schemas actually work ──
-test("type-tested schemas parse correctly at runtime", () => {
+test('type-tested schemas parse correctly at runtime', () => {
 	// An error map only styles issues — it cannot ADD constraints — so the
 	// `int` key styles the safeint issue that z.number().int() emits.
 	const rtBase = z.object({
 		name: z.string(),
 		age: z.number().int(),
-		role: z.enum(["a", "b"]),
+		role: z.enum(['a', 'b']),
 		code: z.string(),
 		email: z.string(),
 	});
 	const s = refineZSchema(rtBase, {
-		name: { required: "Name required" },
-		age: { int: "Whole number" },
+		name: { required: 'Name required' },
+		age: { int: 'Whole number' },
 	});
-	expect(
-		s.safeParse({ name: "x", age: 1.5, role: "a", code: "c", email: "e" })
-			.success,
-	).toBe(false);
+	expect(s.safeParse({ name: 'x', age: 1.5, role: 'a', code: 'c', email: 'e' }).success).toBe(false);
 	const r = s.safeParse({
-		name: "x",
+		name: 'x',
 		age: 1.5,
-		role: "a",
-		code: "c",
-		email: "e",
+		role: 'a',
+		code: 'c',
+		email: 'e',
 	});
 	if (!r.success) {
-		expect(r.error.issues[0]?.message).toBe("Whole number");
+		expect(r.error.issues[0]?.message).toBe('Whole number');
 	}
 });
 
-test("3-arg error map throws on unknown field names at runtime", () => {
+test('3-arg error map throws on unknown field names at runtime', () => {
 	// The 3-arg map is loosely typed (see the note above), so the typo is
 	// caught here instead of at compile time.
 	expect(() =>
 		refineZSchema(base, (fields) => ({}), {
-			emial: "typo",
+			emial: 'typo',
 		} as any),
 	).toThrow(/unknown field "emial"/i);
 });

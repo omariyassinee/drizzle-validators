@@ -1,8 +1,8 @@
-import type { ZodTypeAny } from "zod";
-import { DrizzleValidatorsError } from "./errors";
-import { url } from "zod";
-import { KNOWN_FORMATS, MAX_RECURSION_DEPTH } from "./constants";
-import { resolveStringFormatName } from "./format-names";
+import type { ZodTypeAny } from 'zod';
+import { DrizzleValidatorsError } from './errors';
+import { url } from 'zod';
+import { KNOWN_FORMATS, MAX_RECURSION_DEPTH } from './constants';
+import { resolveStringFormatName } from './format-names';
 
 type StringCheckCtx = {
 	singleFormat: string | undefined;
@@ -22,7 +22,7 @@ export type ZodSerializerOptions = {
 	 *    global baked into it crashes browser bundles at import time.
 	 *  - "keep": emit `z.instanceof(Buffer)` (for server-only codebases).
 	 */
-	bufferAs?: "throw" | "keep";
+	bufferAs?: 'throw' | 'keep';
 };
 
 /**
@@ -34,23 +34,23 @@ export type ZodSerializerOptions = {
  * generation (finding M2).
  */
 function extractCheckError(zodDef: any): string | undefined {
-	if (typeof zodDef.error === "function") {
+	if (typeof zodDef.error === 'function') {
 		try {
 			const res = zodDef.error();
-			if (typeof res === "string") return res;
-			if (res && typeof res.message === "string") return res.message;
+			if (typeof res === 'string') return res;
+			if (res && typeof res.message === 'string') return res.message;
 		} catch {
 			// fall through to def.message, then undefined
 		}
 	}
-	if (typeof zodDef.message === "string") return zodDef.message;
+	if (typeof zodDef.message === 'string') return zodDef.message;
 	return undefined;
 }
 
 /** Serializes a check's optional custom error as a params argument. */
 function checkErrorArg(zodDef: any): string {
 	const msg = extractCheckError(zodDef);
-	return msg === undefined ? "" : `, ${JSON.stringify(msg)}`;
+	return msg === undefined ? '' : `, ${JSON.stringify(msg)}`;
 }
 
 /**
@@ -62,26 +62,24 @@ function checkErrorArg(zodDef: any): string {
  */
 function isoFormatArgs(def: any): string {
 	const args: string[] = [];
-	if (def.format === "datetime") {
-		if (def.offset) args.push("offset: true");
-		if (def.local) args.push("local: true");
+	if (def.format === 'datetime') {
+		if (def.offset) args.push('offset: true');
+		if (def.local) args.push('local: true');
 	}
-	if (typeof def.precision === "number") {
+	if (typeof def.precision === 'number') {
 		args.push(`precision: ${def.precision}`);
 	}
-	return args.length > 0 ? `{ ${args.join(", ")} }` : "";
+	return args.length > 0 ? `{ ${args.join(', ')} }` : '';
 }
 
 /** True for ISO string formats that must emit z.iso.* builders (NEW-4). */
 function isIsoStringFormat(fmt: string): boolean {
-	return (
-		fmt === "datetime" || fmt === "date" || fmt === "time" || fmt === "duration"
-	);
+	return fmt === 'datetime' || fmt === 'date' || fmt === 'time' || fmt === 'duration';
 }
 
 /** Emits a bigint literal (`1n`) or a plain number literal. */
 function serializeNumeric(v: unknown): string {
-	if (typeof v === "bigint") return `${v}n`;
+	if (typeof v === 'bigint') return `${v}n`;
 	return String(v);
 }
 
@@ -94,16 +92,14 @@ function serializeNumeric(v: unknown): string {
  * findings H4/NEW-5 + P2-05.
  */
 function serializeLiteralValue(v: unknown): string {
-	if (typeof v === "bigint") return `${v}n`;
-	if (typeof v === "symbol" || typeof v === "function") {
-		throw new DrizzleValidatorsError(
-			`Cannot serialize literal of type ${typeof v}.`,
-		);
+	if (typeof v === 'bigint') return `${v}n`;
+	if (typeof v === 'symbol' || typeof v === 'function') {
+		throw new DrizzleValidatorsError(`Cannot serialize literal of type ${typeof v}.`);
 	}
-	if (typeof v === "number") {
-		if (Number.isNaN(v)) return "Number.NaN";
-		if (v === Number.POSITIVE_INFINITY) return "Number.POSITIVE_INFINITY";
-		if (v === Number.NEGATIVE_INFINITY) return "Number.NEGATIVE_INFINITY";
+	if (typeof v === 'number') {
+		if (Number.isNaN(v)) return 'Number.NaN';
+		if (v === Number.POSITIVE_INFINITY) return 'Number.POSITIVE_INFINITY';
+		if (v === Number.NEGATIVE_INFINITY) return 'Number.NEGATIVE_INFINITY';
 	}
 	return JSON.stringify(v);
 }
@@ -119,7 +115,7 @@ function serializeLiteralValue(v: unknown): string {
 function assertNoUnserializableChecks(def: any, typeName: string): void {
 	for (const check of def.checks ?? []) {
 		const d = check?._zod?.def ?? check?.def;
-		if (d?.check === "custom") {
+		if (d?.check === 'custom') {
 			throw new DrizzleValidatorsError(
 				`Cannot serialize .refine()/.custom() predicate on type "${typeName}" — ` +
 					`function values cannot round-trip to static code. ` +
@@ -136,12 +132,7 @@ function assertNoUnserializableChecks(def: any, typeName: string): void {
  */
 function isAlwaysTruePredicate(fn: (...args: unknown[]) => unknown): boolean {
 	try {
-		return (
-			fn() === true &&
-			fn(undefined) === true &&
-			fn(0) === true &&
-			fn({}) === true
-		);
+		return fn() === true && fn(undefined) === true && fn(0) === true && fn({}) === true;
 	} catch {
 		return false;
 	}
@@ -162,60 +153,52 @@ function probeInstanceofClass(fn: (v: unknown) => unknown): string | undefined {
 		negativeProbes: unknown[];
 	}> = [
 		{
-			name: "Buffer",
-			cls: typeof Buffer !== "undefined" ? Buffer : undefined,
-			create: () => Buffer.from("x"),
+			name: 'Buffer',
+			cls: typeof Buffer !== 'undefined' ? Buffer : undefined,
+			create: () => Buffer.from('x'),
 			// Buffer extends Uint8Array, but Uint8Array is NOT Buffer.
 			// An instanceof Buffer check MUST reject plain Uint8Array.
 			negativeProbes: [new Uint8Array(0), new Uint8Array([1, 2, 3])],
 		},
 		{
-			name: "Date",
+			name: 'Date',
 			cls: Date,
 			create: () => new Date(),
 			negativeProbes: [1234567890],
 		},
 		{
-			name: "File",
-			cls: typeof File !== "undefined" ? File : undefined,
-			create: () => new File(["x"], "x"),
-			negativeProbes: [typeof Blob !== "undefined" ? new Blob(["x"]) : {}],
+			name: 'File',
+			cls: typeof File !== 'undefined' ? File : undefined,
+			create: () => new File(['x'], 'x'),
+			negativeProbes: [typeof Blob !== 'undefined' ? new Blob(['x']) : {}],
 		},
 		{
-			name: "Blob",
-			cls: typeof Blob !== "undefined" ? Blob : undefined,
-			create: () => new Blob(["x"]),
-			negativeProbes: ["blob-string"],
+			name: 'Blob',
+			cls: typeof Blob !== 'undefined' ? Blob : undefined,
+			create: () => new Blob(['x']),
+			negativeProbes: ['blob-string'],
 		},
 		{
-			name: "Map",
+			name: 'Map',
 			cls: Map,
 			create: () => new Map(),
 			negativeProbes: [new Set(), {}],
 		},
 		{
-			name: "Set",
+			name: 'Set',
 			cls: Set,
 			create: () => new Set(),
 			negativeProbes: [new Map(), []],
 		},
 		{
-			name: "RegExp",
+			name: 'RegExp',
 			cls: RegExp,
 			create: () => /x/,
-			negativeProbes: ["/x/"],
+			negativeProbes: ['/x/'],
 		},
 	];
 
-	const universalNegatives: unknown[] = [
-		null,
-		undefined,
-		"not-an-instance",
-		12345,
-		{},
-		() => {},
-		[],
-	];
+	const universalNegatives: unknown[] = [null, undefined, 'not-an-instance', 12345, {}, () => {}, []];
 
 	const matched: string[] = [];
 
@@ -281,10 +264,8 @@ function probeInstanceofClass(fn: (v: unknown) => unknown): string | undefined {
  */
 function overwriteCheckToCode(zodDef: any): string {
 	const tx = zodDef.tx;
-	if (typeof tx !== "function") {
-		throw new DrizzleValidatorsError(
-			"Cannot serialize an overwrite check without a transform function.",
-		);
+	if (typeof tx !== 'function') {
+		throw new DrizzleValidatorsError('Cannot serialize an overwrite check without a transform function.');
 	}
 
 	/**
@@ -302,54 +283,54 @@ function overwriteCheckToCode(zodDef: any): string {
 		probes: Array<[string, string]>;
 	}> = [
 		{
-			builder: ".trim()",
+			builder: '.trim()',
 			probes: [
-				["\u00a0 ab \n", "ab"],
-				["hello world", "hello world"],
-				["Ab\t", "Ab"],
+				['\u00a0 ab \n', 'ab'],
+				['hello world', 'hello world'],
+				['Ab\t', 'Ab'],
 				[
-					"  this is a long string that must be preserved without truncation and properly trimmed  ",
-					"this is a long string that must be preserved without truncation and properly trimmed",
+					'  this is a long string that must be preserved without truncation and properly trimmed  ',
+					'this is a long string that must be preserved without truncation and properly trimmed',
 				],
 				[
-					"\n\t  multiple words with extra padding at the ends of a very long sentence \t\n",
-					"multiple words with extra padding at the ends of a very long sentence",
-				],
-			],
-		},
-		{
-			builder: ".toLowerCase()",
-			probes: [
-				["\u00a0 AB \n", "\u00a0 ab \n"],
-				["hello world", "hello world"],
-				["Ab\t", "ab\t"],
-				[
-					"  THIS IS A LONG STRING WITH UPPERCASE CHARACTERS ACROSS MORE THAN TWENTY CHARACTERS  ",
-					"  this is a long string with uppercase characters across more than twenty characters  ",
+					'\n\t  multiple words with extra padding at the ends of a very long sentence \t\n',
+					'multiple words with extra padding at the ends of a very long sentence',
 				],
 			],
 		},
 		{
-			builder: ".toUpperCase()",
+			builder: '.toLowerCase()',
 			probes: [
-				["ab", "AB"],
-				["hello world", "HELLO WORLD"],
-				["\u00a0 ab \n", "\u00a0 AB \n"],
+				['\u00a0 AB \n', '\u00a0 ab \n'],
+				['hello world', 'hello world'],
+				['Ab\t', 'ab\t'],
 				[
-					"  this is a long string with lowercase characters across more than twenty characters  ",
-					"  THIS IS A LONG STRING WITH LOWERCASE CHARACTERS ACROSS MORE THAN TWENTY CHARACTERS  ",
+					'  THIS IS A LONG STRING WITH UPPERCASE CHARACTERS ACROSS MORE THAN TWENTY CHARACTERS  ',
+					'  this is a long string with uppercase characters across more than twenty characters  ',
 				],
 			],
 		},
 		{
-			builder: ".slugify()",
+			builder: '.toUpperCase()',
 			probes: [
-				["hello world", "hello-world"],
-				["a b  c", "a-b-c"],
-				["  a  ", "a"],
+				['ab', 'AB'],
+				['hello world', 'HELLO WORLD'],
+				['\u00a0 ab \n', '\u00a0 AB \n'],
 				[
-					"  This is a Long Title With Multiple Words That Exceeds Twenty Characters  ",
-					"this-is-a-long-title-with-multiple-words-that-exceeds-twenty-characters",
+					'  this is a long string with lowercase characters across more than twenty characters  ',
+					'  THIS IS A LONG STRING WITH LOWERCASE CHARACTERS ACROSS MORE THAN TWENTY CHARACTERS  ',
+				],
+			],
+		},
+		{
+			builder: '.slugify()',
+			probes: [
+				['hello world', 'hello-world'],
+				['a b  c', 'a-b-c'],
+				['  a  ', 'a'],
+				[
+					'  This is a Long Title With Multiple Words That Exceeds Twenty Characters  ',
+					'this-is-a-long-title-with-multiple-words-that-exceeds-twenty-characters',
 				],
 			],
 		},
@@ -370,17 +351,15 @@ function overwriteCheckToCode(zodDef: any): string {
 		if (allMatch) return candidate.builder;
 	}
 
-	if (tx.toString().includes("normalize")) {
+	if (tx.toString().includes('normalize')) {
 		// Probe the actual normalization form: apply tx to strings that
 		// differ under NFC/NFD/NFKC/NFKD ("é" as NFD is "e" + U+0301).
-		const normalizeProbes = ["\u00e9", "\u1e0b\u0323", "caf\u00e9", "hello world"];
-		for (const form of ["NFC", "NFD", "NFKC", "NFKD"] as const) {
+		const normalizeProbes = ['\u00e9', '\u1e0b\u0323', 'caf\u00e9', 'hello world'];
+		for (const form of ['NFC', 'NFD', 'NFKC', 'NFKD'] as const) {
 			try {
-				const matches = normalizeProbes.every(
-					(p) => tx(p) === p.normalize(form),
-				);
+				const matches = normalizeProbes.every((p) => tx(p) === p.normalize(form));
 				if (matches) {
-					return form === "NFC" ? ".normalize()" : `.normalize("${form}")`;
+					return form === 'NFC' ? '.normalize()' : `.normalize("${form}")`;
 				}
 			} catch {
 				// probe threw
@@ -409,12 +388,10 @@ function zodUrlParamsSupported(): boolean {
 	if (_urlParamsSupported !== undefined) return _urlParamsSupported;
 	try {
 		const probe = url({
-			protocol: ["https:"],
-			hostname: "zod-url-params-probe",
+			protocol: ['https:'],
+			hostname: 'zod-url-params-probe',
 		} as any);
-		_urlParamsSupported = probe.safeParse(
-			"https://zod-url-params-probe/path",
-		).success;
+		_urlParamsSupported = probe.safeParse('https://zod-url-params-probe/path').success;
 	} catch {
 		_urlParamsSupported = false;
 	}
@@ -431,27 +408,23 @@ export function urlFallbackChainCode(def: any): string {
 	const chain: string[] = [];
 	if (def.protocol !== undefined) {
 		const protocols: string[] = Array.isArray(def.protocol)
-			? def.protocol.filter((p: unknown): p is string => typeof p === "string")
+			? def.protocol.filter((p: unknown): p is string => typeof p === 'string')
 			: [def.protocol];
 		// zod stores protocol values WITH the trailing colon ("https:") —
 		// normalize entries that lack it without double-appending.
-		const normalized = protocols.map((p) =>
-			p ? (p.endsWith(":") ? p : `${p}:`) : p,
-		);
+		const normalized = protocols.map((p) => (p ? (p.endsWith(':') ? p : `${p}:`) : p));
 		if (normalized.length === 1 && normalized[0]) {
 			chain.push(`.startsWith(${JSON.stringify(`${normalized[0]}//`)})`);
 		} else {
 			// multiple protocols: encode as a literal regex on the scheme:// prefix
-			const alts = normalized
-				.filter((p): p is string => !!p)
-				.map((p) => `${p}//`.replace(/[/\\]/g, "\\$&"));
-			chain.push(`.regex(/^(?:${alts.join("|")})/)`);
+			const alts = normalized.filter((p): p is string => !!p).map((p) => `${p}//`.replace(/[/\\]/g, '\\$&'));
+			chain.push(`.regex(/^(?:${alts.join('|')})/)`);
 		}
 	}
-	if (def.hostname !== undefined && typeof def.hostname === "string") {
+	if (def.hostname !== undefined && typeof def.hostname === 'string') {
 		chain.push(`.includes(${JSON.stringify(`://${def.hostname}`)})`);
 	}
-	return `z.url()${chain.join("")}`;
+	return `z.url()${chain.join('')}`;
 }
 
 /**
@@ -466,53 +439,44 @@ export function urlFallbackChainCode(def: any): string {
 function urlWithParamsCode(def: any): string {
 	if (zodUrlParamsSupported()) {
 		const args: string[] = [];
-		if (def.protocol !== undefined)
-			args.push(`protocol: ${JSON.stringify(def.protocol)}`);
-		if (def.hostname !== undefined)
-			args.push(`hostname: ${JSON.stringify(def.hostname)}`);
-		return `z.httpUrl({ ${args.join(", ")} })`;
+		if (def.protocol !== undefined) args.push(`protocol: ${JSON.stringify(def.protocol)}`);
+		if (def.hostname !== undefined) args.push(`hostname: ${JSON.stringify(def.hostname)}`);
+		return `z.httpUrl({ ${args.join(', ')} })`;
 	}
 
 	return urlFallbackChainCode(def);
 }
 
-const STRING_CHECK_HANDLERS = new Map<
-	string,
-	(zodDef: any, ctx: StringCheckCtx) => void
->([
+const STRING_CHECK_HANDLERS = new Map<string, (zodDef: any, ctx: StringCheckCtx) => void>([
 	[
-		"max_length",
+		'max_length',
 		(zodDef, ctx) => {
-			if (typeof zodDef.maximum === "number")
-				ctx.chainParts.push(`.max(${zodDef.maximum}${checkErrorArg(zodDef)})`);
+			if (typeof zodDef.maximum === 'number') ctx.chainParts.push(`.max(${zodDef.maximum}${checkErrorArg(zodDef)})`);
 		},
 	],
 	[
-		"min_length",
+		'min_length',
 		(zodDef, ctx) => {
-			if (typeof zodDef.minimum === "number")
-				ctx.chainParts.push(`.min(${zodDef.minimum}${checkErrorArg(zodDef)})`);
+			if (typeof zodDef.minimum === 'number') ctx.chainParts.push(`.min(${zodDef.minimum}${checkErrorArg(zodDef)})`);
 		},
 	],
 	[
-		"length_equals",
+		'length_equals',
 		(zodDef, ctx) => {
-			if (typeof zodDef.length === "number")
-				ctx.chainParts.push(
-					`.length(${zodDef.length}${checkErrorArg(zodDef)})`,
-				);
+			if (typeof zodDef.length === 'number')
+				ctx.chainParts.push(`.length(${zodDef.length}${checkErrorArg(zodDef)})`);
 		},
 	],
 	[
-		"string_format",
+		'string_format',
 		(zodDef, ctx) => {
-			if (zodDef.format === "regex" && zodDef.pattern instanceof RegExp) {
+			if (zodDef.format === 'regex' && zodDef.pattern instanceof RegExp) {
 				ctx.chainParts.push(`.regex(${zodDef.pattern.toString()})`);
-			} else if (zodDef.format === "starts_with") {
+			} else if (zodDef.format === 'starts_with') {
 				ctx.chainParts.push(`.startsWith(${JSON.stringify(zodDef.prefix)})`);
-			} else if (zodDef.format === "ends_with") {
+			} else if (zodDef.format === 'ends_with') {
 				ctx.chainParts.push(`.endsWith(${JSON.stringify(zodDef.suffix)})`);
-			} else if (zodDef.format === "includes") {
+			} else if (zodDef.format === 'includes') {
 				// NOTE: Zod 4's own def does not retain the optional `position`
 				// argument (verified: `z.string().includes("ab", 2)` stores only
 				// `includes`), so flat `.includes(s)` is an exact round-trip.
@@ -540,14 +504,12 @@ const STRING_CHECK_HANDLERS = new Map<
 				if (ctx.singleFormat) {
 					ctx.chainParts.push(`.${ctx.singleFormat}()`);
 					ctx.chainParts.push(
-						zodDef.format === "datetime"
-							? `.datetime(${isoFormatArgs(zodDef)})`
-							: `.${zodDef.format}()`,
+						zodDef.format === 'datetime' ? `.datetime(${isoFormatArgs(zodDef)})` : `.${zodDef.format}()`,
 					);
 					ctx.stringBase = true;
 				} else {
 					ctx.singleFormat = zodDef.format;
-					if (zodDef.format === "datetime") {
+					if (zodDef.format === 'datetime') {
 						ctx.isoArgs = isoFormatArgs(zodDef);
 					}
 				}
@@ -560,13 +522,13 @@ const STRING_CHECK_HANDLERS = new Map<
 		},
 	],
 	[
-		"overwrite",
+		'overwrite',
 		(zodDef, ctx) => {
 			ctx.chainParts.push(overwriteCheckToCode(zodDef));
 		},
 	],
 	[
-		"custom",
+		'custom',
 		() => {
 			throw new DrizzleValidatorsError(
 				`Cannot serialize .refine()/.custom() predicate on type "string" — ` +
@@ -585,46 +547,41 @@ const STRING_CHECK_HANDLERS = new Map<
  * serializer ignored `def.checks` entirely on these types, silently dropping
  * integer-ness and range bounds.
  */
-const NUMBER_CHECK_HANDLERS = new Map<
-	string,
-	(zodDef: any, parts: string[]) => void
->([
+const NUMBER_CHECK_HANDLERS = new Map<string, (zodDef: any, parts: string[]) => void>([
 	[
-		"greater_than",
+		'greater_than',
 		(zodDef, parts) => {
-			const op = zodDef.inclusive ? "gte" : "gt";
+			const op = zodDef.inclusive ? 'gte' : 'gt';
 			parts.push(`.${op}(${serializeNumeric(zodDef.value)})`);
 		},
 	],
 	[
-		"less_than",
+		'less_than',
 		(zodDef, parts) => {
-			const op = zodDef.inclusive ? "lte" : "lt";
+			const op = zodDef.inclusive ? 'lte' : 'lt';
 			parts.push(`.${op}(${serializeNumeric(zodDef.value)})`);
 		},
 	],
 	[
-		"multiple_of",
+		'multiple_of',
 		(zodDef, parts) => {
 			parts.push(`.multipleOf(${serializeNumeric(zodDef.value)})`);
 		},
 	],
 	[
-		"number_format",
+		'number_format',
 		(zodDef, parts) => {
 			// `z.number().int()` stores the format as a check; `z.int()`
 			// stores it on the top-level def. Both paths must be handled.
-			if (zodDef.format === "safeint") {
-				parts.push(".int()");
+			if (zodDef.format === 'safeint') {
+				parts.push('.int()');
 			} else {
-				throw new DrizzleValidatorsError(
-					`Unsupported number_format "${zodDef.format}" during serialization.`,
-				);
+				throw new DrizzleValidatorsError(`Unsupported number_format "${zodDef.format}" during serialization.`);
 			}
 		},
 	],
 	[
-		"custom",
+		'custom',
 		() => {
 			throw new DrizzleValidatorsError(
 				`Cannot serialize .refine()/.custom() predicate on type "number" — ` +
@@ -636,14 +593,14 @@ const NUMBER_CHECK_HANDLERS = new Map<
 ]);
 
 export function serializeDefaultValue(value: unknown): string {
-	if (typeof value === "bigint") {
+	if (typeof value === 'bigint') {
 		return `${value}n`;
 	}
-	if (typeof value === "number") {
+	if (typeof value === 'number') {
 		// JSON.stringify mangles these to null — emit the exact JS constants.
-		if (Number.isNaN(value)) return "Number.NaN";
-		if (value === Number.POSITIVE_INFINITY) return "Number.POSITIVE_INFINITY";
-		if (value === Number.NEGATIVE_INFINITY) return "Number.NEGATIVE_INFINITY";
+		if (Number.isNaN(value)) return 'Number.NaN';
+		if (value === Number.POSITIVE_INFINITY) return 'Number.POSITIVE_INFINITY';
+		if (value === Number.NEGATIVE_INFINITY) return 'Number.NEGATIVE_INFINITY';
 	}
 	if (value instanceof Date) {
 		return `new Date(${JSON.stringify(value.toISOString())})`;
@@ -700,11 +657,8 @@ function _zodTypeToCode(
 		);
 	}
 
-	if (!def || typeof def.type !== "string") {
-		throw new DrizzleValidatorsError(
-			`Could not read a valid def.type from schema. ` +
-				`Got: ${JSON.stringify(def)}`,
-		);
+	if (!def || typeof def.type !== 'string') {
+		throw new DrizzleValidatorsError(`Could not read a valid def.type from schema. ` + `Got: ${JSON.stringify(def)}`);
 	}
 
 	// Fail loud on unserializable `.refine()`/`.custom()` predicates BEFORE
@@ -715,7 +669,7 @@ function _zodTypeToCode(
 	assertNoUnserializableChecks(def, def.type);
 
 	switch (def.type) {
-		case "string": {
+		case 'string': {
 			// URL with protocol/hostname params (finding P2-07): resolveStringFormatName
 			// alone would emit the weaker base builder, losing the params
 			// entirely — and on zod installs with a broken param matcher
@@ -724,15 +678,12 @@ function _zodTypeToCode(
 			// def.protocol/def.hostname — only real params (array/string
 			// hostname) take the param-aware branch.
 			const hasProtocolParams = Array.isArray(def.protocol)
-				? typeof def.protocol !== "undefined" &&
+				? typeof def.protocol !== 'undefined' &&
 					(def.protocol as unknown[]).length > 0 &&
-					(def.protocol as unknown[]).every(
-						(p: unknown) => typeof p === "string",
-					)
-				: typeof def.protocol === "string" && def.protocol !== "";
-			const hasHostnameParams =
-				typeof def.hostname === "string" && def.hostname !== "";
-			if (def.format === "url" && (hasProtocolParams || hasHostnameParams)) {
+					(def.protocol as unknown[]).every((p: unknown) => typeof p === 'string')
+				: typeof def.protocol === 'string' && def.protocol !== '';
+			const hasHostnameParams = typeof def.hostname === 'string' && def.hostname !== '';
+			if (def.format === 'url' && (hasProtocolParams || hasHostnameParams)) {
 				return urlWithParamsCode(def);
 			}
 
@@ -763,10 +714,10 @@ function _zodTypeToCode(
 			// format:"date" on a string schema must NEVER emit z.date().
 			if (singleFormat && !stringBase && !def.coerce) {
 				if (isIsoStringFormat(singleFormat)) {
-					return `z.iso.${singleFormat}(${isoArgs})${chainParts.join("")}`;
+					return `z.iso.${singleFormat}(${isoArgs})${chainParts.join('')}`;
 				}
 				if (KNOWN_FORMATS.has(singleFormat)) {
-					return `z.${singleFormat}()${chainParts.join("")}`;
+					return `z.${singleFormat}()${chainParts.join('')}`;
 				}
 				throw new DrizzleValidatorsError(
 					`Unsupported string format "${singleFormat}" during serialization. ` +
@@ -774,10 +725,10 @@ function _zodTypeToCode(
 				);
 			}
 
-			const base = def.coerce ? "z.coerce.string()" : "z.string()";
-			return base + chainParts.join("");
+			const base = def.coerce ? 'z.coerce.string()' : 'z.string()';
+			return base + chainParts.join('');
 		}
-		case "number": {
+		case 'number': {
 			const parts: string[] = [];
 			for (const check of def.checks ?? []) {
 				const d = check?._zod?.def ?? check?.def;
@@ -787,21 +738,19 @@ function _zodTypeToCode(
 			}
 			// `z.int()` stores format:"safeint" on the top-level def;
 			// `z.number().int()` stores it as a number_format check.
-			if (def.format === "safeint") {
-				return `z.int()${parts.join("")}`;
+			if (def.format === 'safeint') {
+				return `z.int()${parts.join('')}`;
 			}
 			if (def.format) {
-				throw new DrizzleValidatorsError(
-					`Unsupported number format "${def.format}" during serialization.`,
-				);
+				throw new DrizzleValidatorsError(`Unsupported number format "${def.format}" during serialization.`);
 			}
-			return (def.coerce ? "z.coerce.number()" : "z.number()") + parts.join("");
+			return (def.coerce ? 'z.coerce.number()' : 'z.number()') + parts.join('');
 		}
-		case "boolean":
-			return def.coerce ? "z.coerce.boolean()" : "z.boolean()";
-		case "date":
-			return def.coerce ? "z.coerce.date()" : "z.date()";
-		case "bigint": {
+		case 'boolean':
+			return def.coerce ? 'z.coerce.boolean()' : 'z.boolean()';
+		case 'date':
+			return def.coerce ? 'z.coerce.date()' : 'z.date()';
+		case 'bigint': {
 			const parts: string[] = [];
 			for (const check of def.checks ?? []) {
 				const d = check?._zod?.def ?? check?.def;
@@ -809,13 +758,13 @@ function _zodTypeToCode(
 				const handler = NUMBER_CHECK_HANDLERS.get(d.check);
 				if (handler) handler(d, parts);
 			}
-			return (def.coerce ? "z.coerce.bigint()" : "z.bigint()") + parts.join("");
+			return (def.coerce ? 'z.coerce.bigint()' : 'z.bigint()') + parts.join('');
 		}
-		case "any":
-			return "z.any()";
-		case "unknown":
-			return "z.unknown()";
-		case "custom": {
+		case 'any':
+			return 'z.any()';
+		case 'unknown':
+			return 'z.unknown()';
+		case 'custom': {
 			// Graduated handling (finding H3):
 			//  1. No fn / always-true fn → `z.custom()` (accepts anything) —
 			//     this is what drizzle's customType columns map to.
@@ -830,12 +779,12 @@ function _zodTypeToCode(
 			//     to static code, and silently dropping it would loosen
 			//     validation.
 			const fn = def.fn;
-			if (typeof fn !== "function" || isAlwaysTruePredicate(fn)) {
-				return "z.custom()";
+			if (typeof fn !== 'function' || isAlwaysTruePredicate(fn)) {
+				return 'z.custom()';
 			}
 			const cls = probeInstanceofClass(fn);
 			if (cls) {
-				if (cls === "Buffer" && opts?.bufferAs !== "keep") {
+				if (cls === 'Buffer' && opts?.bufferAs !== 'keep') {
 					throw new DrizzleValidatorsError(
 						`A column serializes to z.instanceof(Buffer), which is a Node-only global in a client-safe module ` +
 							`(finding P2-02); browser bundles crash with ReferenceError: Buffer is not defined at import time. ` +
@@ -850,50 +799,46 @@ function _zodTypeToCode(
 					`Use refineZSchema() in your application code to attach runtime validators.`,
 			);
 		}
-		case "literal": {
+		case 'literal': {
 			// Zod 4 ALWAYS stores an array in def.values (core/api.js:833).
-			const values: unknown[] = Array.isArray(def.values)
-				? def.values
-				: [def.value];
+			const values: unknown[] = Array.isArray(def.values) ? def.values : [def.value];
 			return values.length === 1
 				? `z.literal(${serializeLiteralValue(values[0])})`
-				: `z.literal([${values.map(serializeLiteralValue).join(", ")}])`;
+				: `z.literal([${values.map(serializeLiteralValue).join(', ')}])`;
 		}
-		case "tuple": {
+		case 'tuple': {
 			const items = def.items ?? (def.element ? [def.element] : []);
 			// Tuple rest element (finding P2-06): the old emission dropped
 			// def.rest entirely, so extra items were rejected by the emitted
 			// schema while the original accepted them.
-			const rest = def.rest
-				? `, ${zodTypeToCode(def.rest, cache, depth + 1, opts)}`
-				: "";
+			const rest = def.rest ? `, ${zodTypeToCode(def.rest, cache, depth + 1, opts)}` : '';
 			return `z.tuple([${(items as ZodTypeAny[])
 				.map((s) => zodTypeToCode(s, cache, depth + 1, opts))
-				.join(", ")}]${rest})`;
+				.join(', ')}]${rest})`;
 		}
-		case "intersection":
+		case 'intersection':
 			return `z.intersection(${zodTypeToCode(def.left, cache, depth + 1, opts)}, ${zodTypeToCode(def.right, cache, depth + 1, opts)})`;
-		case "record":
+		case 'record':
 			return `z.record(${zodTypeToCode(def.keyType, cache, depth + 1, opts)}, ${zodTypeToCode(def.valueType, cache, depth + 1, opts)})`;
-		case "set":
+		case 'set':
 			return `z.set(${zodTypeToCode(def.valueType, cache, depth + 1, opts)})`;
-		case "map":
+		case 'map':
 			return `z.map(${zodTypeToCode(def.keyType, cache, depth + 1, opts)}, ${zodTypeToCode(def.valueType, cache, depth + 1, opts)})`;
-		case "nan":
-			return "z.nan()";
-		case "never":
-			return "z.never()";
-		case "undefined":
-			return "z.undefined()";
-		case "void":
-			return "z.void()";
-		case "null":
-			return "z.null()";
-		case "union":
+		case 'nan':
+			return 'z.nan()';
+		case 'never':
+			return 'z.never()';
+		case 'undefined':
+			return 'z.undefined()';
+		case 'void':
+			return 'z.void()';
+		case 'null':
+			return 'z.null()';
+		case 'union':
 			return `z.union([${(def.options as ZodTypeAny[])
 				.map((s) => zodTypeToCode(s, cache, depth + 1, opts))
-				.join(", ")}])`;
-		case "enum": {
+				.join(', ')}])`;
+		case 'enum': {
 			// Numeric/mapped enums (finding P2-08): the old emission serialized
 			// the KEYS of def.entries — turning z.enum({ONE:1,TWO:2}) into
 			// z.enum(["ONE","TWO"]), i.e. 1 was rejected and "ONE" accepted
@@ -903,34 +848,30 @@ function _zodTypeToCode(
 			// key↔value pairs exactly (verified: zod 4's z.enum>To accepts
 			// numeric literal entries and rejects string keys).
 			const entries = def.entries;
-			if (entries && typeof entries === "object" && !Array.isArray(entries)) {
+			if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
 				const keys = Object.keys(entries);
-				const plainStringEnum =
-					keys.length > 0 && keys.every((k) => (entries as any)[k] === k);
+				const plainStringEnum = keys.length > 0 && keys.every((k) => (entries as any)[k] === k);
 				if (plainStringEnum) {
 					return `z.enum(${JSON.stringify(keys)})`;
 				}
 				const objArg = `{ ${keys
-					.map(
-						(k) =>
-							`${JSON.stringify(k)}: ${serializeLiteralValue((entries as any)[k])}`,
-					)
-					.join(", ")} }`;
+					.map((k) => `${JSON.stringify(k)}: ${serializeLiteralValue((entries as any)[k])}`)
+					.join(', ')} }`;
 				return `z.enum(${objArg})`;
 			}
 			const values = Array.isArray(def.values) ? def.values : [];
 			return `z.enum(${JSON.stringify(values)})`;
 		}
-		case "optional": {
+		case 'optional': {
 			// Zod 4: ZodExactOptional has def.type "optional" — traits are the
 			// only reliable discriminator (finding M4/NEW-2).
-			const isExact = (schema as any)._zod?.traits?.has?.("ZodExactOptional");
+			const isExact = (schema as any)._zod?.traits?.has?.('ZodExactOptional');
 			const inner = zodTypeToCode(def.innerType, cache, depth + 1, opts);
 			return isExact ? `${inner}.exactOptional()` : `${inner}.optional()`;
 		}
-		case "nullable":
+		case 'nullable':
 			return `${zodTypeToCode(def.innerType, cache, depth + 1, opts)}.nullable()`;
-		case "default": {
+		case 'default': {
 			// zod 4 wraps ALL defaults in a GETTER on the def: statics get
 			// shallowCloned per access, lazies (.default(fn)) invoke the
 			// callback — the def carries no static/lazy flag and the
@@ -974,7 +915,7 @@ function _zodTypeToCode(
 				process.env = envProxy;
 				first = def.defaultValue;
 
-				if (typeof first === "function") {
+				if (typeof first === 'function') {
 					throw new DrizzleValidatorsError(
 						`Cannot serialize a lazy .default(() => ...) default to static code — ` +
 							`emitting it would freeze a single snapshot value at generation time. ` +
@@ -1021,9 +962,9 @@ function _zodTypeToCode(
 
 			return `${zodTypeToCode(def.innerType, cache, depth + 1, opts)}.default(${serializeDefaultValue(first)})`;
 		}
-		case "readonly":
+		case 'readonly':
 			return `${zodTypeToCode(def.innerType, cache, depth + 1, opts)}.readonly()`;
-		case "catch": {
+		case 'catch': {
 			// zod 4 stores catchValue as a plain function even for static
 			// catches — indistinguishable from a lazy computation at the def
 			// level, so calling it would risk freezing one snapshot (P2-04).
@@ -1035,30 +976,25 @@ function _zodTypeToCode(
 					`Handle the fallback at runtime (e.g. via refineZSchema() or .catch() on the imported schema).`,
 			);
 		}
-		case "array": {
+		case 'array': {
 			const parts: string[] = [];
 			for (const check of def.checks ?? []) {
 				const d = check?._zod?.def ?? check?.def;
 				if (!d) continue;
-				if (d.check === "min_length" && typeof d.minimum === "number") {
+				if (d.check === 'min_length' && typeof d.minimum === 'number') {
 					parts.push(`.min(${d.minimum})`);
-				} else if (d.check === "max_length" && typeof d.maximum === "number") {
+				} else if (d.check === 'max_length' && typeof d.maximum === 'number') {
 					parts.push(`.max(${d.maximum})`);
-				} else if (
-					d.check === "length_equals" &&
-					typeof d.length === "number"
-				) {
+				} else if (d.check === 'length_equals' && typeof d.length === 'number') {
 					parts.push(`.length(${d.length})`);
 				}
 			}
-			return `z.array(${zodTypeToCode(def.element, cache, depth + 1, opts)})${parts.join("")}`;
+			return `z.array(${zodTypeToCode(def.element, cache, depth + 1, opts)})${parts.join('')}`;
 		}
-		case "object": {
+		case 'object': {
 			const shape = def.shape;
 			if (!shape) {
-				throw new DrizzleValidatorsError(
-					`Object schema is missing a shape during serialization.`,
-				);
+				throw new DrizzleValidatorsError(`Object schema is missing a shape during serialization.`);
 			}
 			// Symbol-keyed fields (finding P2-16): Object.entries() silently
 			// drops them, so the emitted z.object({}) accepted inputs that the
@@ -1072,21 +1008,19 @@ function _zodTypeToCode(
 			}
 			const fields = Object.entries(shape)
 				.map(
-					([key, val]) =>
-						`  ${JSON.stringify(key)}: ${zodTypeToCode(val as ZodTypeAny, cache, depth + 1, opts)},`,
+					([key, val]) => `  ${JSON.stringify(key)}: ${zodTypeToCode(val as ZodTypeAny, cache, depth + 1, opts)},`,
 				)
-				.join("\n");
+				.join('\n');
 
 			// strictObject → catchall: z.never(); looseObject → catchall:
 			// z.unknown() (verified classic/schemas.js:794-810). `.strict()`/
 			// `.loose()`/`.strip()` produce the same def shapes (finding H5).
-			const catchallDef =
-				def.catchall?._zod?.def ?? def.catchall?.def ?? def.catchall?._def;
+			const catchallDef = def.catchall?._zod?.def ?? def.catchall?.def ?? def.catchall?._def;
 			if (catchallDef) {
-				if (catchallDef.type === "never") {
+				if (catchallDef.type === 'never') {
 					return `z.strictObject({\n${fields}\n})`;
 				}
-				if (catchallDef.type === "unknown") {
+				if (catchallDef.type === 'unknown') {
 					return `z.looseObject({\n${fields}\n})`;
 				}
 				return `z.object({\n${fields}\n}).catchall(${zodTypeToCode(def.catchall, cache, depth + 1, opts)})`;
@@ -1096,8 +1030,7 @@ function _zodTypeToCode(
 		default:
 			// Keep the build from silently emitting wrong/incomplete validation.
 			throw new DrizzleValidatorsError(
-				`Unsupported Zod type "${def.type}". ` +
-					`Add a case in zodTypeToCode() for it.`,
+				`Unsupported Zod type "${def.type}". ` + `Add a case in zodTypeToCode() for it.`,
 			);
 	}
 }

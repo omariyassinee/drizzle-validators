@@ -1,5 +1,5 @@
-import { DrizzleValidatorsError } from "./errors";
-type Esbuild = typeof import("esbuild");
+import { DrizzleValidatorsError } from './errors';
+type Esbuild = typeof import('esbuild');
 
 let _esbuild: Esbuild | undefined;
 
@@ -12,7 +12,7 @@ let _esbuild: Esbuild | undefined;
  */
 export async function loadEsbuild(): Promise<Esbuild> {
 	try {
-		_esbuild = await import("esbuild");
+		_esbuild = await import('esbuild');
 		return _esbuild;
 	} catch {
 		throw new DrizzleValidatorsError(

@@ -7,6 +7,7 @@ import { accountsInsertSchema } from "./gen/zod/accounts";
 import * as v from "valibot";
 import * as z from "zod";
 
+
 const a = refineVSchema(accountsInsertValibot, (f) => ({
   email: f.email.as(v.pipe(v.string(), v.email())),
 }));

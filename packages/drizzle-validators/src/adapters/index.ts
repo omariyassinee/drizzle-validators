@@ -1,11 +1,11 @@
-import { VALIDATOR_TARGETS } from "./types";
-import { DrizzleValidatorsError } from "../errors";
-import { zodAdapter } from "./zod";
+import { VALIDATOR_TARGETS } from './types';
+import { DrizzleValidatorsError } from '../errors';
+import { zodAdapter } from './zod';
 
-import type { SerializerAdapter, ValidatorTarget } from "./types";
+import type { SerializerAdapter, ValidatorTarget } from './types';
 
-export type { EmitContext, SerializerAdapter, ValidatorTarget } from "./types";
-export { VALIDATOR_TARGETS } from "./types";
+export type { EmitContext, SerializerAdapter, ValidatorTarget } from './types';
+export { VALIDATOR_TARGETS } from './types';
 
 /**
  * Default virtual-module id. Kept as a pure function (not an adapter field)
@@ -14,14 +14,11 @@ export { VALIDATOR_TARGETS } from "./types";
  * the generated import line already tells you which library it is.
  */
 export function defaultModuleId(): string {
-	return "virtual:drizzle-validators";
+	return 'virtual:drizzle-validators';
 }
 
 export function isValidTarget(value: unknown): value is ValidatorTarget {
-	return (
-		typeof value === "string" &&
-		(VALIDATOR_TARGETS as readonly string[]).includes(value)
-	);
+	return typeof value === 'string' && (VALIDATOR_TARGETS as readonly string[]).includes(value);
 }
 
 /**
@@ -31,19 +28,17 @@ export function isValidTarget(value: unknown): value is ValidatorTarget {
  * unresolvable-module stack at registry load (esbuild-loader pattern,
  * finding P2-11).
  */
-export async function loadAdapter(
-	target: ValidatorTarget,
-): Promise<SerializerAdapter> {
+export async function loadAdapter(target: ValidatorTarget): Promise<SerializerAdapter> {
 	switch (target) {
-		case "zod":
+		case 'zod':
 			return zodAdapter;
-		case "typebox":
-			return (await import("./typebox")).typeboxAdapter;
-		case "valibot":
-			return (await import("./valibot")).valibotAdapter;
+		case 'typebox':
+			return (await import('./typebox')).typeboxAdapter;
+		case 'valibot':
+			return (await import('./valibot')).valibotAdapter;
 	}
 	throw new DrizzleValidatorsError(
 		`Unknown validator target "${String(target)}". ` +
-			`Expected one of: ${VALIDATOR_TARGETS.map((t) => `"${t}"`).join(", ")}.`,
+			`Expected one of: ${VALIDATOR_TARGETS.map((t) => `"${t}"`).join(', ')}.`,
 	);
 }

@@ -12,7 +12,7 @@
 export class DrizzleValidatorsError extends Error {
 	constructor(message: string, options?: { cause?: unknown }) {
 		super(message, options);
-		this.name = "DrizzleValidatorsError";
+		this.name = 'DrizzleValidatorsError';
 		// Known errors are self-explanatory: strip the stack so bundler
 		// output shows only the clear message.
 		this.stack = undefined;
@@ -23,7 +23,7 @@ export function isDrizzleValidatorsError(e: unknown): e is DrizzleValidatorsErro
 	return e instanceof DrizzleValidatorsError;
 }
 
-const HEADER = "[drizzle-validators]";
+const HEADER = '[drizzle-validators]';
 
 /**
  * Formats an error for console output.
@@ -37,7 +37,9 @@ export function formatError(e: unknown): string {
 		return `${HEADER} ${e.message}`;
 	}
 
-	const lines: string[] = [`${HEADER} Unexpected error — this is a bug or an environment problem, please trace/report it:`];
+	const lines: string[] = [
+		`${HEADER} Unexpected error — this is a bug or an environment problem, please trace/report it:`,
+	];
 	if (e instanceof Error) {
 		lines.push(`${e.name}: ${e.message}`);
 		if (e.stack) lines.push(e.stack);
@@ -47,5 +49,5 @@ export function formatError(e: unknown): string {
 	} else {
 		lines.push(String(e));
 	}
-	return lines.join("\n");
+	return lines.join('\n');
 }

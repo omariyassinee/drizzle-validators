@@ -11,19 +11,15 @@
  * rejection (P2-15), symbol keys (P2-16), rm/write sequencing (P2-17),
  * overwrite probes (P2-18).
  */
-import { expect, test } from "bun:test";
-import { createHash } from "node:crypto";
+import { expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 
-export { roundtripEval, firstIssue } from "../_helpers";
+export { roundtripEval, firstIssue } from '../_helpers';
 
 /** Data-URI evaluate emitted code and return the default export. */
 export async function evalDefault(code: string): Promise<any> {
-	const base64 = Buffer.from(
-		`import * as z from "zod";\nexport default ${code};`,
-	).toString("base64");
-	const mod = await import(
-		/* @vite-ignore */ `data:text/javascript;base64,${base64}`
-	);
+	const base64 = Buffer.from(`import * as z from "zod";\nexport default ${code};`).toString('base64');
+	const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${base64}`);
 	return mod.default;
 }
 
@@ -31,7 +27,7 @@ export { expect, test };
 
 /** Builds a sha1 key (mirrors the plugin's cache key derivation). */
 export function sha1(...parts: string[]): string {
-	const h = createHash("sha1");
+	const h = createHash('sha1');
 	for (const p of parts) h.update(p);
-	return h.digest("hex");
+	return h.digest('hex');
 }

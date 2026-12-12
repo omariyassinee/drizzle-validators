@@ -1,21 +1,11 @@
-import { access, mkdir, rmdir, rm, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import { DrizzleValidatorsError } from "./errors";
-import {
-	dirname,
-	isAbsolute,
-	join as joinPath,
-	resolve as resolvePath,
-} from "node:path";
-import { pathToFileURL } from "node:url";
-import { loadEsbuild } from "./esbuild-loader";
+import { access, mkdir, rmdir, rm, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { DrizzleValidatorsError } from './errors';
+import { dirname, isAbsolute, join as joinPath, resolve as resolvePath } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { loadEsbuild } from './esbuild-loader';
 
-const CANDIDATE_NAMES = [
-	"drizzle.config.ts",
-	"drizzle.config.js",
-	"drizzle.config.mjs",
-	"drizzle.config.json",
-];
+const CANDIDATE_NAMES = ['drizzle.config.ts', 'drizzle.config.js', 'drizzle.config.mjs', 'drizzle.config.json'];
 
 /**
  * Finds the drizzle config file in `projectRoot` (or the explicitly provided
@@ -62,7 +52,7 @@ export async function resolveSchemaPath(opts: {
 	if (!configPath) {
 		throw new DrizzleValidatorsError(
 			`No schemaPath provided, and no drizzle config file found ` +
-				`(tried ${CANDIDATE_NAMES.join(", ")}) in ${opts.projectRoot}.`,
+				`(tried ${CANDIDATE_NAMES.join(', ')}) in ${opts.projectRoot}.`,
 		);
 	}
 
@@ -72,27 +62,22 @@ export async function resolveSchemaPath(opts: {
 		entryPoints: [configPath],
 		absWorkingDir: opts.projectRoot,
 		bundle: true,
-		platform: "node",
-		format: "esm",
-		packages: "external",
+		platform: 'node',
+		format: 'esm',
+		packages: 'external',
 		write: false,
-		logLevel: "silent",
+		logLevel: 'silent',
 	});
 
 	const bundledCode = result.outputFiles?.[0]?.text;
 	if (!bundledCode) {
-		throw new DrizzleValidatorsError(
-			`Failed to bundle drizzle config ${configPath}`,
-		);
+		throw new DrizzleValidatorsError(`Failed to bundle drizzle config ${configPath}`);
 	}
 
-	const tmpDir = resolvePath(opts.projectRoot, ".drizzle-validators-tmp");
+	const tmpDir = resolvePath(opts.projectRoot, '.drizzle-validators-tmp');
 	await mkdir(tmpDir, { recursive: true });
 	// Unique per write — same reasoning as schema-generator.ts.
-	const tmpFile = joinPath(
-		tmpDir,
-		`drizzle-config-${Date.now()}-${randomUUID().slice(0, 8)}.mjs`,
-	);
+	const tmpFile = joinPath(tmpDir, `drizzle-config-${Date.now()}-${randomUUID().slice(0, 8)}.mjs`);
 	await writeFile(tmpFile, bundledCode);
 
 	let config: Record<string, unknown>;
@@ -108,14 +93,12 @@ export async function resolveSchemaPath(opts: {
 
 	const rawSchema = config?.schema;
 
-	if (typeof rawSchema === "string") {
+	if (typeof rawSchema === 'string') {
 		// Drizzle resolves relative schema paths against the CONFIG FILE'S
 		// directory, not the project root — match that so monorepo layouts
 		// (e.g. packages/db/drizzle.config.ts with schema './src/schema.ts')
 		// resolve correctly (finding C3). Absolute paths pass through.
-		return isAbsolute(rawSchema)
-			? rawSchema
-			: resolvePath(dirname(configPath), rawSchema);
+		return isAbsolute(rawSchema) ? rawSchema : resolvePath(dirname(configPath), rawSchema);
 	}
 
 	if (Array.isArray(rawSchema) && rawSchema.length > 0) {

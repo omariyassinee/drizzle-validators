@@ -1,6 +1,6 @@
-import type { ValidatorTarget } from "./adapters/types";
+import type { ValidatorTarget } from './adapters/types';
 
-export type { ValidatorTarget } from "./adapters/types";
+export type { ValidatorTarget } from './adapters/types';
 
 export interface DrizzleValidatorsOptions {
 	/**
@@ -47,7 +47,7 @@ export interface DrizzleValidatorsOptions {
 	 *
 	 * @default "throw"
 	 */
-	bufferAs?: "throw" | "keep";
+	bufferAs?: 'throw' | 'keep';
 	/**
 	 * When `true` (default), each Drizzle table gets its own generated file
 	 * containing its Insert, Select, and Update Zod schemas, plus a barrel

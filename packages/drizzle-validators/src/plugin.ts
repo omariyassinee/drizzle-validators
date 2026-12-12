@@ -26,42 +26,29 @@
 // That module contains only plain schema calls — safe to import from
 // client components, forms, React Hook Form resolvers, etc.
 
-import { rmdir } from "node:fs/promises";
-import { DrizzleValidatorsError } from "./errors";
-import { resolve as resolvePath } from "node:path";
-import type { Plugin } from "vite";
-import {
-	computeCacheKey,
-	generatedEquals,
-	hashInputFiles,
-	loadCachedData,
-	saveCachedData,
-} from "./cache";
-import { defaultModuleId, isValidTarget, loadAdapter } from "./adapters";
-import { readGeneratedArtifacts } from "./artifacts";
-import { formatError } from "./errors";
-import { RESOLVED_PREFIX } from "./constants";
-import {
-	findDrizzleConfigPath,
-	resolveSchemaPath,
-} from "./drizzle-config";
-import { writeGeneratedFiles } from "./file-writer";
-import { getResolvedPaths } from "./paths";
-import { generateSchemas } from "./schema-generator";
-import type { ValidatorTarget } from "./adapters/types";
-import type { DrizzleValidatorsOptions, GeneratedData } from "./types";
+import { rmdir } from 'node:fs/promises';
+import { DrizzleValidatorsError } from './errors';
+import { resolve as resolvePath } from 'node:path';
+import type { Plugin } from 'vite';
+import { computeCacheKey, generatedEquals, hashInputFiles, loadCachedData, saveCachedData } from './cache';
+import { defaultModuleId, isValidTarget, loadAdapter } from './adapters';
+import { readGeneratedArtifacts } from './artifacts';
+import { formatError } from './errors';
+import { RESOLVED_PREFIX } from './constants';
+import { findDrizzleConfigPath, resolveSchemaPath } from './drizzle-config';
+import { writeGeneratedFiles } from './file-writer';
+import { getResolvedPaths } from './paths';
+import { generateSchemas } from './schema-generator';
+import type { ValidatorTarget } from './adapters/types';
+import type { DrizzleValidatorsOptions, GeneratedData } from './types';
 
-export type { DrizzleValidatorsOptions } from "./types";
-export type { ValidatorTarget } from "./adapters/types";
+export type { DrizzleValidatorsOptions } from './types';
+export type { ValidatorTarget } from './adapters/types';
 
-export function drizzleValidators(
-	target: ValidatorTarget,
-	options: DrizzleValidatorsOptions = {},
-): Plugin {
+export function drizzleValidators(target: ValidatorTarget, options: DrizzleValidatorsOptions = {}): Plugin {
 	if (!isValidTarget(target)) {
 		throw new DrizzleValidatorsError(
-			`Unknown validator target "${String(target)}". ` +
-				`Expected "zod", "valibot", or "typebox".`,
+			`Unknown validator target "${String(target)}". ` + `Expected "zod", "valibot", or "typebox".`,
 		);
 	}
 	const moduleId = options.moduleId ?? defaultModuleId();
@@ -101,9 +88,7 @@ export function drizzleValidators(
 
 	let pendingGeneration: Promise<GeneratedData> | null = null;
 
-	async function generateAndMaybeWrite(
-		forceRegen = false,
-	): Promise<GeneratedData> {
+	async function generateAndMaybeWrite(forceRegen = false): Promise<GeneratedData> {
 		// Hard regeneration: wipe the in-memory cache
 		if (forceRegen) {
 			cachedData = null;
@@ -135,12 +120,7 @@ export function drizzleValidators(
 		if (!skippedArtifacts) {
 			skippedArtifacts = (async () => {
 				const schemaPath = await ensureSchemaPath();
-				const paths = getResolvedPaths(
-					schemaPath,
-					options,
-					viteRoot,
-					splitByTable,
-				);
+				const paths = getResolvedPaths(schemaPath, options, viteRoot, splitByTable);
 				const adapter = await loadAdapter(target);
 				const data = await readGeneratedArtifacts({
 					outputDir: paths.absoluteOutputDir,
@@ -164,9 +144,7 @@ export function drizzleValidators(
 		return skippedArtifacts;
 	}
 
-	async function _generateAndMaybeWrite(
-		forceRegen = false,
-	): Promise<GeneratedData> {
+	async function _generateAndMaybeWrite(forceRegen = false): Promise<GeneratedData> {
 		const schemaPath = await ensureSchemaPath();
 		const paths = getResolvedPaths(schemaPath, options, viteRoot, splitByTable);
 		const key = computeCacheKey({
@@ -201,7 +179,7 @@ export function drizzleValidators(
 				moduleId,
 				target,
 				serializer: {
-					bufferAs: options.bufferAs ?? "throw",
+					bufferAs: options.bufferAs ?? 'throw',
 				},
 			});
 			cachedData = data;
@@ -209,9 +187,7 @@ export function drizzleValidators(
 				// Version the cache entry with the hashed dependency contents.
 				const inputsHash = await hashInputFiles(data.depPaths);
 				if (inputsHash) {
-					await saveCachedData(viteRoot, key, data, inputsHash).catch(
-						() => {},
-					);
+					await saveCachedData(viteRoot, key, data, inputsHash).catch(() => {});
 				}
 			}
 		}
@@ -229,8 +205,8 @@ export function drizzleValidators(
 	}
 
 	return {
-		name: "drizzle-validators",
-		enforce: "pre",
+		name: 'drizzle-validators',
+		enforce: 'pre',
 
 		configResolved(config) {
 			if (config.root) {
@@ -240,7 +216,7 @@ export function drizzleValidators(
 			}
 			// Build behavior is opt-in (regenOnBuild); dev servers always
 			// regenerate (that is the plugin's job).
-			isBuild = config.command === "build";
+			isBuild = config.command === 'build';
 		},
 
 		async buildStart() {
@@ -255,10 +231,7 @@ export function drizzleValidators(
 
 		async load(id) {
 			if (!id.startsWith(RESOLVED_PREFIX + moduleId)) return;
-			const data =
-				isBuild && !regenOnBuild
-					? await loadSkippedArtifacts()
-					: await generateAndMaybeWrite();
+			const data = isBuild && !regenOnBuild ? await loadSkippedArtifacts() : await generateAndMaybeWrite();
 
 			if (id === resolvedId) {
 				return data.code;
@@ -270,19 +243,12 @@ export function drizzleValidators(
 				return subModule.code;
 			}
 
-			throw new DrizzleValidatorsError(
-				`Table "${subPath}" not found in schema module exports.`,
-			);
+			throw new DrizzleValidatorsError(`Table "${subPath}" not found in schema module exports.`);
 		},
 
 		async configureServer(server) {
 			const schemaPath = await ensureSchemaPath();
-			const { absoluteSchemaPath } = getResolvedPaths(
-				schemaPath,
-				options,
-				viteRoot,
-				splitByTable,
-			);
+			const { absoluteSchemaPath } = getResolvedPaths(schemaPath, options, viteRoot, splitByTable);
 			// Mutable copy so a config-file change can repoint us at a new
 			// schema path (P5).
 			let currentAbsoluteSchemaPath = absoluteSchemaPath;
@@ -419,7 +385,7 @@ export function drizzleValidators(
 							// we had (e.g. a schema comment edit, or a touched
 							// dependency that doesn't change generated code).
 							if (generatedEquals(prevData, data)) return;
-							server.ws.send({ type: "full-reload" });
+							server.ws.send({ type: 'full-reload' });
 						} catch (err) {
 							server.config.logger.error(
 								`Regeneration failed (will retry on next change): ${err instanceof Error ? err.message : String(err)}`,
@@ -429,8 +395,8 @@ export function drizzleValidators(
 				}
 			};
 
-			server.watcher.on("change", handleFileEvent);
-			server.watcher.on("add", (file) => {
+			server.watcher.on('change', handleFileEvent);
+			server.watcher.on('add', (file) => {
 				// A (re-)added config file after a rename (finding P2-13): the
 				// old binding is gone, so re-run auto-detection and re-bind.
 				if (!options.schemaPath && !watchedConfigPath) {
@@ -442,7 +408,7 @@ export function drizzleValidators(
 				}
 				handleFileEvent(file);
 			});
-			server.watcher.on("unlink", (file) => {
+			server.watcher.on('unlink', (file) => {
 				const resolvedFile = resolvePath(file);
 				if (resolvedFile === watchedConfigPath) {
 					// The watched config was deleted/renamed away (finding
@@ -469,12 +435,7 @@ export function drizzleValidators(
 			const cleanupTmpOnClose = async (): Promise<void> => {
 				try {
 					const schemaPath = await ensureSchemaPath();
-					const { tmpDir } = getResolvedPaths(
-						schemaPath,
-						options,
-						viteRoot,
-						splitByTable,
-					);
+					const { tmpDir } = getResolvedPaths(schemaPath, options, viteRoot, splitByTable);
 					// Non-recursive on purpose: multi-instance configs stage
 					// bundles into the shared tmp dir concurrently, and a
 					// recursive rm here can delete another instance's
@@ -491,32 +452,24 @@ export function drizzleValidators(
 				cleanupRan = true;
 				void cleanupTmpOnClose();
 			};
-			(server as unknown as { on?: (ev: string, cb: () => void) => void }).on?.(
-				"close",
-				runCleanupOnce,
-			);
+			(server as unknown as { on?: (ev: string, cb: () => void) => void }).on?.('close', runCleanupOnce);
 			const httpServer = (
 				server as unknown as {
 					httpServer?: { once?: (ev: string, cb: () => void) => void };
 				}
 			).httpServer;
-			httpServer?.once?.("close", runCleanupOnce);
+			httpServer?.once?.('close', runCleanupOnce);
 		},
 
-			// Best-effort tmp cleanup (P4) at the end of a library build.
-			// configureServer also cleans up when the dev server closes. Any
-			// failure is ignored. Non-recursive (see cleanupTmpOnClose): only
-			// an empty dir is removed, never another instance's files.
-			async buildEnd() {
-				const schemaPath = await ensureSchemaPath().catch(() => undefined);
-				if (!schemaPath) return;
-				const { tmpDir } = getResolvedPaths(
-					schemaPath,
-					options,
-					viteRoot,
-					splitByTable,
-				);
-				await rmdir(tmpDir).catch(() => {});
-			},
+		// Best-effort tmp cleanup (P4) at the end of a library build.
+		// configureServer also cleans up when the dev server closes. Any
+		// failure is ignored. Non-recursive (see cleanupTmpOnClose): only
+		// an empty dir is removed, never another instance's files.
+		async buildEnd() {
+			const schemaPath = await ensureSchemaPath().catch(() => undefined);
+			if (!schemaPath) return;
+			const { tmpDir } = getResolvedPaths(schemaPath, options, viteRoot, splitByTable);
+			await rmdir(tmpDir).catch(() => {});
+		},
 	};
 }

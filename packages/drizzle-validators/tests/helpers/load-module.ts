@@ -1,13 +1,13 @@
-import { createServer } from "vite";
-import { drizzleValidators } from "../../src/plugin";
+import { createServer } from 'vite';
+import { drizzleValidators } from '../../src/plugin';
 
 export const loadModule = async (id: string) => {
 	const server = await createServer({
 		plugins: [
-			drizzleValidators("zod", {
-				schemaPath: "./tests/fixtures/complex-schemas.ts",
-				outputPath: "./validators.ts",
-				bufferAs: "keep",
+			drizzleValidators('zod', {
+				schemaPath: './tests/fixtures/complex-schemas.ts',
+				outputPath: './validators.ts',
+				bufferAs: 'keep',
 			}),
 		],
 		server: { middlewareMode: true, ws: false },

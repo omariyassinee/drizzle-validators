@@ -1,6 +1,6 @@
-import type { z } from "zod";
-import { DrizzleValidatorsError } from "./errors";
-import type { StringFormat } from "./constants";
+import type { z } from 'zod';
+import { DrizzleValidatorsError } from './errors';
+import type { StringFormat } from './constants';
 import {
 	applyErrorMapToCore,
 	isPlainObject,
@@ -17,7 +17,7 @@ import {
 	type ObjectErrorKeys,
 	type SizedContainerErrorKeys,
 	type StringErrorKeys,
-} from "./error-map";
+} from './error-map';
 import {
 	cloneSchemaWithDef,
 	cloneZodCheck,
@@ -28,15 +28,13 @@ import {
 	isZodSchema,
 	rebuildZodObject,
 	UNWRAP_PROXY,
-} from "./zod-compat";
+} from './zod-compat';
 
 export { UNWRAP_PROXY };
-export type { StringFormat } from "./constants";
-export type { ErrorMessage, FieldErrorMap } from "./error-map";
+export type { StringFormat } from './constants';
+export type { ErrorMessage, FieldErrorMap } from './error-map';
 
-export const REFINED_FIELD_BRAND = Symbol.for(
-	"drizzle-validators.refined-field",
-);
+export const REFINED_FIELD_BRAND = Symbol.for('drizzle-validators.refined-field');
 
 export type FormatParams = string | Record<string, any>;
 
@@ -49,15 +47,15 @@ export interface AsOptions {
 }
 
 type WrapperDef =
-	| { type: "optional" | "nullable" | "exactOptional" | "readonly" }
+	| { type: 'optional' | 'nullable' | 'exactOptional' | 'readonly' }
 	| {
-			type: "default";
+			type: 'default';
 			defaultValue?: unknown;
 			defaultValueRef?: unknown;
 			constr?: new (def: Record<string, unknown>) => z.ZodTypeAny;
 	  }
 	| {
-			type: "catch";
+			type: 'catch';
 			catchValue?: unknown;
 			catchValueRef?: unknown;
 			constr?: new (def: Record<string, unknown>) => z.ZodTypeAny;
@@ -78,39 +76,38 @@ export function unwrapAll(field: z.ZodTypeAny): {
 		const def = getZodDef(current);
 		if (!def) break;
 
-		if (def.type === "optional") {
+		if (def.type === 'optional') {
 			wrappers.push({
-				type: isExactOptionalSchema(current) ? "exactOptional" : "optional",
+				type: isExactOptionalSchema(current) ? 'exactOptional' : 'optional',
 			});
 			current = def.innerType;
-		} else if (def.type === "nullable") {
-			wrappers.push({ type: "nullable" });
+		} else if (def.type === 'nullable') {
+			wrappers.push({ type: 'nullable' });
 			current = def.innerType;
-		} else if (def.type === "readonly") {
-			wrappers.push({ type: "readonly" });
+		} else if (def.type === 'readonly') {
+			wrappers.push({ type: 'readonly' });
 			current = def.innerType;
-		} else if (def.type === "default") {
+		} else if (def.type === 'default') {
 			if (hasLazyDefaultGetter(def)) {
 				wrappers.push({
-					type: "default",
+					type: 'default',
 					defaultValueRef: def,
-					constr: getZodConstructor(current, "lazy default reconstruction"),
+					constr: getZodConstructor(current, 'lazy default reconstruction'),
 				});
 			} else {
-				wrappers.push({ type: "default", defaultValue: def.defaultValue });
+				wrappers.push({ type: 'default', defaultValue: def.defaultValue });
 			}
 			current = def.innerType;
-		} else if (def.type === "catch") {
-			const hasGetter =
-				Object.getOwnPropertyDescriptor(def, "catchValue")?.get !== undefined;
+		} else if (def.type === 'catch') {
+			const hasGetter = Object.getOwnPropertyDescriptor(def, 'catchValue')?.get !== undefined;
 			if (hasGetter) {
 				wrappers.push({
-					type: "catch",
+					type: 'catch',
 					catchValueRef: def,
-					constr: getZodConstructor(current, "lazy catch reconstruction"),
+					constr: getZodConstructor(current, 'lazy catch reconstruction'),
 				});
 			} else {
-				wrappers.push({ type: "catch", catchValue: def.catchValue });
+				wrappers.push({ type: 'catch', catchValue: def.catchValue });
 			}
 			current = def.innerType;
 		} else {
@@ -121,35 +118,29 @@ export function unwrapAll(field: z.ZodTypeAny): {
 	return { core: current, wrappers };
 }
 
-export function applyWrappers(
-	core: z.ZodTypeAny,
-	wrappers: WrapperDef[],
-): z.ZodTypeAny {
+export function applyWrappers(core: z.ZodTypeAny, wrappers: WrapperDef[]): z.ZodTypeAny {
 	let current: any = core;
 	for (let index = wrappers.length - 1; index >= 0; index--) {
 		const wrapper = wrappers[index];
 		if (!wrapper) continue;
 		switch (wrapper.type) {
-			case "optional":
+			case 'optional':
 				current = current.optional();
 				break;
-			case "exactOptional":
-				current =
-					typeof current.exactOptional === "function"
-						? current.exactOptional()
-						: current.optional();
+			case 'exactOptional':
+				current = typeof current.exactOptional === 'function' ? current.exactOptional() : current.optional();
 				break;
-			case "nullable":
+			case 'nullable':
 				current = current.nullable();
 				break;
-			case "readonly":
+			case 'readonly':
 				current = current.readonly();
 				break;
-			case "default":
+			case 'default':
 				if (wrapper.defaultValueRef !== undefined && wrapper.constr) {
 					const reference = wrapper.defaultValueRef as any;
 					current = new wrapper.constr({
-						type: "default",
+						type: 'default',
 						innerType: current,
 						get defaultValue() {
 							return reference.defaultValue;
@@ -159,11 +150,11 @@ export function applyWrappers(
 					current = current.default(wrapper.defaultValue);
 				}
 				break;
-			case "catch":
+			case 'catch':
 				if (wrapper.catchValueRef !== undefined && wrapper.constr) {
 					const reference = wrapper.catchValueRef as any;
 					current = new wrapper.constr({
-						type: "catch",
+						type: 'catch',
 						innerType: current,
 						get catchValue() {
 							return reference.catchValue;
@@ -178,43 +169,33 @@ export function applyWrappers(
 	return current;
 }
 
-const CONSTRAINT_STRING_FORMATS = new Set([
-	"regex",
-	"starts_with",
-	"ends_with",
-	"includes",
-]);
+const CONSTRAINT_STRING_FORMATS = new Set(['regex', 'starts_with', 'ends_with', 'includes']);
 
 const CHECK_CORE_COMPAT: Record<string, (coreType: string) => boolean> = {
-	greater_than: (type) =>
-		type === "number" || type === "bigint" || type === "date",
-	less_than: (type) =>
-		type === "number" || type === "bigint" || type === "date",
-	multiple_of: (type) => type === "number" || type === "bigint",
-	number_format: (type) => type === "number",
-	overwrite: (type) => type === "string",
-	min_length: (type) => type === "string" || type === "array" || type === "set",
-	max_length: (type) => type === "string" || type === "array" || type === "set",
-	length_equals: (type) =>
-		type === "string" || type === "array" || type === "set",
-	string_format: (type) => type === "string",
+	greater_than: (type) => type === 'number' || type === 'bigint' || type === 'date',
+	less_than: (type) => type === 'number' || type === 'bigint' || type === 'date',
+	multiple_of: (type) => type === 'number' || type === 'bigint',
+	number_format: (type) => type === 'number',
+	overwrite: (type) => type === 'string',
+	min_length: (type) => type === 'string' || type === 'array' || type === 'set',
+	max_length: (type) => type === 'string' || type === 'array' || type === 'set',
+	length_equals: (type) => type === 'string' || type === 'array' || type === 'set',
+	string_format: (type) => type === 'string',
 	custom: () => true,
 };
 
 function checkSignature(def: Record<string, any>): string | undefined {
-	if (typeof def.check !== "string") return undefined;
-	if (def.check === "string_format") {
-		const format = String(def.format ?? "");
-		return CONSTRAINT_STRING_FORMATS.has(format)
-			? `string_format:${format}`
-			: "string_format:primary";
+	if (typeof def.check !== 'string') return undefined;
+	if (def.check === 'string_format') {
+		const format = String(def.format ?? '');
+		return CONSTRAINT_STRING_FORMATS.has(format) ? `string_format:${format}` : 'string_format:primary';
 	}
 	return def.check;
 }
 
 function occupiedCheckSignatures(def: Record<string, any>): Set<string> {
 	const occupied = new Set<string>();
-	if (typeof def.format === "string") occupied.add("string_format:primary");
+	if (typeof def.format === 'string') occupied.add('string_format:primary');
 	for (const check of def.checks ?? []) {
 		const signature = checkSignature(getZodDef(check) ?? {});
 		if (signature) occupied.add(signature);
@@ -234,9 +215,9 @@ function occupiedCheckSignatures(def: Record<string, any>): Set<string> {
  * max_length → `maximum`, length_equals → `length`, numeric bounds → `value`.
  */
 function boundOf(def: Record<string, any>): number {
-	if (def.check === "min_length") return Number(def.minimum);
-	if (def.check === "max_length") return Number(def.maximum);
-	if (def.check === "length_equals") return Number(def.length);
+	if (def.check === 'min_length') return Number(def.minimum);
+	if (def.check === 'max_length') return Number(def.maximum);
+	if (def.check === 'length_equals') return Number(def.length);
 	return Number(def.value);
 }
 
@@ -252,50 +233,39 @@ function collectBounds(def: Record<string, any>) {
 		const d = getZodDef(check) ?? {};
 		const value = boundOf(d);
 		if (!Number.isFinite(value)) continue;
-		if (d.check === "min_length")
-			bounds.minLength = Math.max(bounds.minLength ?? -Infinity, value);
-		else if (d.check === "max_length")
-			bounds.maxLength = Math.min(bounds.maxLength ?? Infinity, value);
-		else if (d.check === "length_equals") bounds.lengthEquals = value;
-		else if (d.check === "greater_than")
-			bounds.greaterThan = Math.max(bounds.greaterThan ?? -Infinity, value);
-		else if (d.check === "less_than")
-			bounds.lessThan = Math.min(bounds.lessThan ?? Infinity, value);
+		if (d.check === 'min_length') bounds.minLength = Math.max(bounds.minLength ?? -Infinity, value);
+		else if (d.check === 'max_length') bounds.maxLength = Math.min(bounds.maxLength ?? Infinity, value);
+		else if (d.check === 'length_equals') bounds.lengthEquals = value;
+		else if (d.check === 'greater_than') bounds.greaterThan = Math.max(bounds.greaterThan ?? -Infinity, value);
+		else if (d.check === 'less_than') bounds.lessThan = Math.min(bounds.lessThan ?? Infinity, value);
 	}
 	return bounds;
 }
 
-function conflictsWithTarget(
-	checkDef: Record<string, any>,
-	targetDef: Record<string, any>,
-): boolean {
+function conflictsWithTarget(checkDef: Record<string, any>, targetDef: Record<string, any>): boolean {
 	const kind = checkDef.check;
 	const value = boundOf(checkDef);
 	if (!Number.isFinite(value)) return false;
 	const b = collectBounds(targetDef);
-	if (kind === "min_length") {
+	if (kind === 'min_length') {
 		return value > (b.maxLength ?? b.lengthEquals ?? Infinity);
 	}
-	if (kind === "max_length") {
+	if (kind === 'max_length') {
 		return value < (b.minLength ?? b.lengthEquals ?? 0);
 	}
-	if (kind === "length_equals") {
+	if (kind === 'length_equals') {
 		return value < (b.minLength ?? 0) || value > (b.maxLength ?? Infinity);
 	}
-	if (kind === "greater_than") {
+	if (kind === 'greater_than') {
 		return b.lessThan !== null && value >= b.lessThan;
 	}
-	if (kind === "less_than") {
+	if (kind === 'less_than') {
 		return b.greaterThan !== null && value <= b.greaterThan;
 	}
 	return false;
 }
 
-export function transferChecks(
-	source: z.ZodType,
-	target: z.ZodType,
-	options?: AsOptions,
-): z.ZodType {
+export function transferChecks(source: z.ZodType, target: z.ZodType, options?: AsOptions): z.ZodType {
 	if (options?.transferChecks === false) return target;
 	const sourceDef = getZodDef(source);
 	const targetDef = getZodDef(target);
@@ -308,7 +278,7 @@ export function transferChecks(
 	let result: any = target;
 	for (const check of sourceDef.checks) {
 		const checkDef = getZodDef(check);
-		if (!checkDef || typeof checkDef.check !== "string") continue;
+		if (!checkDef || typeof checkDef.check !== 'string') continue;
 
 		const compatibility = CHECK_CORE_COMPAT[checkDef.check];
 		if (!compatibility) {
@@ -317,10 +287,7 @@ export function transferChecks(
 					`Pass { transferChecks: false } to .as() to skip inherited checks.`,
 			);
 		}
-		if (
-			!compatibility(targetType) ||
-			(checkDef.check === "custom" && sourceDef.type !== targetDef.type)
-		) {
+		if (!compatibility(targetType) || (checkDef.check === 'custom' && sourceDef.type !== targetDef.type)) {
 			continue;
 		}
 
@@ -328,7 +295,7 @@ export function transferChecks(
 		if (signature && occupied.has(signature)) continue;
 		if (conflictsWithTarget(checkDef, targetDef)) continue;
 		const cloned = cloneZodCheck(check);
-		if (typeof result.check === "function") result = result.check(cloned);
+		if (typeof result.check === 'function') result = result.check(cloned);
 	}
 	return result;
 }
@@ -336,16 +303,12 @@ export function transferChecks(
 function setErrorOnField(field: z.ZodTypeAny, error: string): z.ZodTypeAny {
 	const def = getZodDef(field);
 	if (!def) {
-		throw new DrizzleValidatorsError(
-			"Cannot set an error on a schema without a Zod definition.",
-		);
+		throw new DrizzleValidatorsError('Cannot set an error on a schema without a Zod definition.');
 	}
 	const checks = Array.isArray(def.checks)
 		? def.checks.map((check: unknown) => cloneZodCheck(check, error))
 		: undefined;
-	const innerType = def.innerType
-		? setErrorOnField(def.innerType, error)
-		: undefined;
+	const innerType = def.innerType ? setErrorOnField(def.innerType, error) : undefined;
 	// def.element is deliberately NOT recursed: it is an array/tuple's ITEM
 	// schema, not a wrapper. Propagating the message there would report the
 	// field's custom error for element-level failures (e.g. tags: [123]
@@ -355,29 +318,25 @@ function setErrorOnField(field: z.ZodTypeAny, error: string): z.ZodTypeAny {
 		...(checks ? { checks } : {}),
 		...(innerType ? { innerType } : {}),
 	};
-	return cloneSchemaWithDef(field, overrides, "error override");
+	return cloneSchemaWithDef(field, overrides, 'error override');
 }
 
 export type DeepUnwrap<T extends z.ZodTypeAny> =
 	T extends z.ZodExactOptional<infer Inner extends z.ZodTypeAny>
 		? DeepUnwrap<Inner>
-		:
-	T extends z.ZodOptional<infer Inner extends z.ZodTypeAny>
-		? DeepUnwrap<Inner>
-		: T extends z.ZodNullable<infer Inner extends z.ZodTypeAny>
+		: T extends z.ZodOptional<infer Inner extends z.ZodTypeAny>
 			? DeepUnwrap<Inner>
-			: T extends z.ZodDefault<infer Inner extends z.ZodTypeAny>
+			: T extends z.ZodNullable<infer Inner extends z.ZodTypeAny>
 				? DeepUnwrap<Inner>
-				: T extends z.ZodCatch<infer Inner extends z.ZodTypeAny>
+				: T extends z.ZodDefault<infer Inner extends z.ZodTypeAny>
 					? DeepUnwrap<Inner>
-					: T extends z.ZodReadonly<infer Inner extends z.ZodTypeAny>
+					: T extends z.ZodCatch<infer Inner extends z.ZodTypeAny>
 						? DeepUnwrap<Inner>
-						: T;
+						: T extends z.ZodReadonly<infer Inner extends z.ZodTypeAny>
+							? DeepUnwrap<Inner>
+							: T;
 
-export type PreserveWrapper<
-	TOriginal extends z.ZodTypeAny,
-	TNewCore extends z.ZodTypeAny,
-> =
+export type PreserveWrapper<TOriginal extends z.ZodTypeAny, TNewCore extends z.ZodTypeAny> =
 	TOriginal extends z.ZodOptional<infer Inner extends z.ZodTypeAny>
 		? z.ZodOptional<PreserveWrapper<Inner, TNewCore>>
 		: TOriginal extends z.ZodNullable<infer Inner extends z.ZodTypeAny>
@@ -391,19 +350,12 @@ export type PreserveWrapper<
 						: TNewCore;
 
 type RemoveOptional<T extends z.ZodTypeAny> =
-	T extends z.ZodOptional<infer Inner extends z.ZodTypeAny>
-		? RemoveOptional<Inner>
-		: T;
+	T extends z.ZodOptional<infer Inner extends z.ZodTypeAny> ? RemoveOptional<Inner> : T;
 
 type RemoveNullable<T extends z.ZodTypeAny> =
-	T extends z.ZodNullable<infer Inner extends z.ZodTypeAny>
-		? RemoveNullable<Inner>
-		: T;
+	T extends z.ZodNullable<infer Inner extends z.ZodTypeAny> ? RemoveNullable<Inner> : T;
 
-export type RefinedField<
-	T extends z.ZodTypeAny,
-	TOriginalWrapper extends z.ZodTypeAny = T,
-> = T & {
+export type RefinedField<T extends z.ZodTypeAny, TOriginalWrapper extends z.ZodTypeAny = T> = T & {
 	readonly [REFINED_FIELD_BRAND]: TOriginalWrapper;
 	as<U extends z.ZodTypeAny>(
 		newCoreSchema: U,
@@ -420,9 +372,7 @@ export type RefinableShape<T extends Record<string, z.ZodTypeAny>> = {
 	[K in keyof T]: RefinedField<DeepUnwrap<T[K]>, T[K]>;
 };
 
-export type RefinementCallbackResult<
-	TShape extends Record<string, z.ZodTypeAny>,
-> = {
+export type RefinementCallbackResult<TShape extends Record<string, z.ZodTypeAny>> = {
 	// No index-signature member here: during inference, its ZodTypeAny
 	// candidate unions into R for context-sensitive callbacks (unannotated
 	// `fields` param), which defers FieldErrorMapForCore's conditional and
@@ -447,10 +397,7 @@ type ResolveRefinedField<TOriginal, TReturned> =
 	// TReturned can be a union polluted by RefinementCallbackResult's
 	// index-signature fallback (context-sensitive callbacks infer R as
 	// `constraint | literal`). Slice out the informative members first.
-	Extract<
-		TReturned,
-		{ readonly [REFINED_FIELD_BRAND]: unknown }
-	> extends infer TBranded
+	Extract<TReturned, { readonly [REFINED_FIELD_BRAND]: unknown }> extends infer TBranded
 		? TBranded extends {
 				readonly [REFINED_FIELD_BRAND]: infer TWrapper extends z.ZodTypeAny;
 			}
@@ -478,9 +425,7 @@ export type RefinedShape<
 			: never;
 };
 
-export type FieldErrorMapForCore<TCore extends z.ZodTypeAny> = [TCore] extends [
-	z.ZodString | z.ZodStringFormat,
-]
+export type FieldErrorMapForCore<TCore extends z.ZodTypeAny> = [TCore] extends [z.ZodString | z.ZodStringFormat]
 	? StringErrorKeys
 	: [TCore] extends [z.ZodNumber]
 		? NumberErrorKeys
@@ -498,9 +443,7 @@ export type FieldErrorMapForCore<TCore extends z.ZodTypeAny> = [TCore] extends [
 								? ObjectErrorKeys
 								: AnyCoreErrorKeys;
 
-export type FieldErrorEntry<TField extends z.ZodTypeAny> =
-	| ErrorMessage
-	| FieldErrorMapForCore<DeepUnwrap<TField>>;
+export type FieldErrorEntry<TField extends z.ZodTypeAny> = ErrorMessage | FieldErrorMapForCore<DeepUnwrap<TField>>;
 
 export type SchemaErrorMap<TShape extends Record<string, z.ZodTypeAny>> = {
 	[K in keyof TShape]?: FieldErrorEntry<TShape[K]>;
@@ -522,7 +465,7 @@ export type SchemaErrorMapLoose = {
 };
 
 function unwrapProxy<T>(value: T): T {
-	if (!value || typeof value !== "object") return value;
+	if (!value || typeof value !== 'object') return value;
 	const raw = Reflect.get(value as object, UNWRAP_PROXY);
 	return (raw && raw !== value ? unwrapProxy(raw) : value) as T;
 }
@@ -538,12 +481,12 @@ function wrapFieldProxy(
 			return (
 				prop === UNWRAP_PROXY ||
 				prop === REFINED_FIELD_BRAND ||
-				prop === "as" ||
-				prop === "setError" ||
-				prop === "withError" ||
-				prop === "unwrap" ||
-				prop === "required" ||
-				prop === "nonnullable" ||
+				prop === 'as' ||
+				prop === 'setError' ||
+				prop === 'withError' ||
+				prop === 'unwrap' ||
+				prop === 'required' ||
+				prop === 'nonnullable' ||
 				prop in current ||
 				prop in state.core
 			);
@@ -552,13 +495,11 @@ function wrapFieldProxy(
 			if (prop === UNWRAP_PROXY) return current;
 			if (prop === REFINED_FIELD_BRAND) return state.wrappers;
 
-			if (prop === "as") {
+			if (prop === 'as') {
 				return (newCore: z.ZodTypeAny, options?: AsOptions) => {
 					const rawCore = unwrapProxy(newCore);
 					if (!isZodSchema(rawCore)) {
-						throw new DrizzleValidatorsError(
-							`.as() expects a valid Zod schema, got ${typeof newCore}.`,
-						);
+						throw new DrizzleValidatorsError(`.as() expects a valid Zod schema, got ${typeof newCore}.`);
 					}
 					const mergedCore = transferChecks(state.core, rawCore, options);
 					return wrapFieldProxy(applyWrappers(mergedCore, state.wrappers), {
@@ -568,20 +509,18 @@ function wrapFieldProxy(
 				};
 			}
 
-			if (prop === "setError" || prop === "withError") {
-				return (message: string) =>
-					wrapFieldProxy(setErrorOnField(current, message));
+			if (prop === 'setError' || prop === 'withError') {
+				return (message: string) => wrapFieldProxy(setErrorOnField(current, message));
 			}
-			if (prop === "unwrap") {
-				return () =>
-					wrapFieldProxy(state.core, { core: state.core, wrappers: [] });
+			if (prop === 'unwrap') {
+				return () => wrapFieldProxy(state.core, { core: state.core, wrappers: [] });
 			}
-			if (prop === "required" || prop === "nonnullable") {
+			if (prop === 'required' || prop === 'nonnullable') {
 				return () => {
 					const wrappers = state.wrappers.filter((wrapper) =>
-						prop === "required"
-							? wrapper.type !== "optional" && wrapper.type !== "exactOptional"
-							: wrapper.type !== "nullable",
+						prop === 'required'
+							? wrapper.type !== 'optional' && wrapper.type !== 'exactOptional'
+							: wrapper.type !== 'nullable',
 					);
 					const nextCore = applyWrappers(state.core, wrappers);
 					return wrapFieldProxy(nextCore, { core: state.core, wrappers });
@@ -589,31 +528,24 @@ function wrapFieldProxy(
 			}
 
 			if (
-				typeof prop === "string" &&
-				(prop === "optional" ||
-					prop === "exactOptional" ||
-					prop === "nullable" ||
-					prop === "default" ||
-					prop === "catch" ||
-					prop === "readonly")
+				typeof prop === 'string' &&
+				(prop === 'optional' ||
+					prop === 'exactOptional' ||
+					prop === 'nullable' ||
+					prop === 'default' ||
+					prop === 'catch' ||
+					prop === 'readonly')
 			) {
 				const method = Reflect.get(current, prop, receiver);
-				if (typeof method === "function") {
+				if (typeof method === 'function') {
 					return (...args: unknown[]) => {
-						const result = (method as (...args: unknown[]) => unknown).apply(
-							current,
-							args,
-						);
+						const result = (method as (...args: unknown[]) => unknown).apply(current, args);
 						return isZodSchema(result) ? wrapFieldProxy(result) : result;
 					};
 				}
 			}
 
-			if (
-				typeof prop === "string" &&
-				!prop.startsWith("_") &&
-				typeof (state.core as any)[prop] === "function"
-			) {
+			if (typeof prop === 'string' && !prop.startsWith('_') && typeof (state.core as any)[prop] === 'function') {
 				return (...args: unknown[]) => {
 					const result = (state.core as any)[prop](...args);
 					if (!isZodSchema(result)) return result;
@@ -626,27 +558,23 @@ function wrapFieldProxy(
 			}
 
 			const value = Reflect.get(current, prop, receiver);
-			return typeof value === "function" ? value.bind(current) : value;
+			return typeof value === 'function' ? value.bind(current) : value;
 		},
 	}) as RefinedField<any>;
 }
 
-function createLazyShapeProxy(
-	shape: Record<string, z.ZodTypeAny>,
-): Record<string, z.ZodTypeAny> {
+function createLazyShapeProxy(shape: Record<string, z.ZodTypeAny>): Record<string, z.ZodTypeAny> {
 	const cache = new Map<string, z.ZodTypeAny>();
 	return new Proxy(shape, {
 		get(target, prop, receiver) {
-			if (typeof prop !== "string" || !(prop in target)) {
+			if (typeof prop !== 'string' || !(prop in target)) {
 				return Reflect.get(target, prop, receiver);
 			}
 			let field = cache.get(prop);
 			if (!field) {
 				const source = target[prop];
 				if (!source) {
-					throw new DrizzleValidatorsError(
-						`Unable to read schema field "${prop}".`,
-					);
+					throw new DrizzleValidatorsError(`Unable to read schema field "${prop}".`);
 				}
 				const proxied = wrapFieldProxy(source);
 				field = proxied;
@@ -661,16 +589,13 @@ function createLazyShapeProxy(
  * Applies a declarative error map to a shape in place (mutates the caller's
  * `shape` object only — never any shared schema definition).
  */
-function applyErrorMapToShape(
-	shape: Record<string, z.ZodTypeAny>,
-	errorMap: Record<string, unknown>,
-): void {
+function applyErrorMapToShape(shape: Record<string, z.ZodTypeAny>, errorMap: Record<string, unknown>): void {
 	for (const [key, entry] of Object.entries(errorMap)) {
 		if (entry === undefined) continue;
 		const field = Object.hasOwn(shape, key) ? shape[key] : undefined;
 		if (!field) {
 			throw new DrizzleValidatorsError(
-				`Cannot apply an error map to unknown field "${key}". Known fields: ${Object.keys(shape).join(", ")}.`,
+				`Cannot apply an error map to unknown field "${key}". Known fields: ${Object.keys(shape).join(', ')}.`,
 			);
 		}
 		const normalized = normalizeEntry(entry, key);
@@ -691,43 +616,31 @@ function applyErrorMapToShape(
  * gaps where no inline error was authored (`.min(n, { error })`, `z.x({ error })`,
  * `.setError()`), and it never changes parse outcomes or inferred types.
  */
-export function refineZSchema<
-	T extends z.ZodObject<any>,
-	R extends RefinementCallbackResult<T["shape"]>,
->(
+export function refineZSchema<T extends z.ZodObject<any>, R extends RefinementCallbackResult<T['shape']>>(
 	baseSchema: T,
-	refinementFn: (fields: RefinableShape<T["shape"]>) => R,
-): z.ZodObject<RefinedShape<T["shape"], R>>;
+	refinementFn: (fields: RefinableShape<T['shape']>) => R,
+): z.ZodObject<RefinedShape<T['shape'], R>>;
 
-export function refineZSchema<
-	T extends z.ZodObject<any>,
-	R extends RefinementCallbackResult<T["shape"]>,
->(
+export function refineZSchema<T extends z.ZodObject<any>, R extends RefinementCallbackResult<T['shape']>>(
 	baseSchema: T,
-	refinementFn: (fields: RefinableShape<T["shape"]>) => R,
+	refinementFn: (fields: RefinableShape<T['shape']>) => R,
 	errorMap: SchemaErrorMapLoose,
-): z.ZodObject<RefinedShape<T["shape"], R>>;
+): z.ZodObject<RefinedShape<T['shape'], R>>;
 
 export function refineZSchema<T extends z.ZodObject<any>>(
 	baseSchema: T,
-	errorMap: SchemaErrorMap<T["shape"]>,
-): z.ZodObject<T["shape"]>;
+	errorMap: SchemaErrorMap<T['shape']>,
+): z.ZodObject<T['shape']>;
 
-export function refineZSchema(
-	baseSchema: z.ZodObject<any>,
-	second: unknown,
-	third?: unknown,
-): z.ZodObject<any> {
+export function refineZSchema(baseSchema: z.ZodObject<any>, second: unknown, third?: unknown): z.ZodObject<any> {
 	const nextShape: Record<string, z.ZodTypeAny> = { ...baseSchema.shape };
 	let errorMap: unknown;
 
-	if (typeof second === "function") {
-		const result = (second as (fields: unknown) => unknown)(
-			createLazyShapeProxy(baseSchema.shape),
-		);
-		if (!result || typeof result !== "object" || Array.isArray(result)) {
+	if (typeof second === 'function') {
+		const result = (second as (fields: unknown) => unknown)(createLazyShapeProxy(baseSchema.shape));
+		if (!result || typeof result !== 'object' || Array.isArray(result)) {
 			throw new DrizzleValidatorsError(
-				"refineZSchema callback must return an object mapping field names to schemas.",
+				'refineZSchema callback must return an object mapping field names to schemas.',
 			);
 		}
 		for (const [key, value] of Object.entries(result)) {
@@ -744,20 +657,20 @@ export function refineZSchema(
 	} else if (isPlainObject(second)) {
 		if (third !== undefined) {
 			throw new DrizzleValidatorsError(
-				"refineZSchema: the refinement callback must come before the error map: refineZSchema(schema, callback, errorMap).",
+				'refineZSchema: the refinement callback must come before the error map: refineZSchema(schema, callback, errorMap).',
 			);
 		}
 		errorMap = second;
 	} else {
 		throw new DrizzleValidatorsError(
-			"refineZSchema expects a refinement callback function or an error map object as its second argument.",
+			'refineZSchema expects a refinement callback function or an error map object as its second argument.',
 		);
 	}
 
 	if (errorMap !== undefined) {
 		if (!isPlainObject(errorMap)) {
 			throw new DrizzleValidatorsError(
-				"refineZSchema errorMap must be a plain object mapping field names to error messages.",
+				'refineZSchema errorMap must be a plain object mapping field names to error messages.',
 			);
 		}
 		applyErrorMapToShape(nextShape, errorMap);
@@ -781,4 +694,4 @@ export {
 	type CoreTypeDescriptor,
 	type PredictOptions,
 	type ErrorsOfOptions,
-} from "./predictions";
+} from './predictions';

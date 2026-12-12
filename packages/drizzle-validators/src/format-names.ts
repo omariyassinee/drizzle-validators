@@ -10,18 +10,16 @@
  * Shared between `zod-serializer.ts` (emission) and `error-map.ts` (dispatch),
  * so the two can never drift apart.
  */
-export function resolveStringFormatName(
-	def: Record<string, any>,
-): string | undefined {
-	if (def.format === "uuid") {
-		if (def.version === "v4") return "uuidv4";
-		if (def.version === "v6") return "uuidv6";
-		if (def.version === "v7") return "uuidv7";
-		return "uuid";
+export function resolveStringFormatName(def: Record<string, any>): string | undefined {
+	if (def.format === 'uuid') {
+		if (def.version === 'v4') return 'uuidv4';
+		if (def.version === 'v6') return 'uuidv6';
+		if (def.version === 'v7') return 'uuidv7';
+		return 'uuid';
 	}
-	if (def.format === "url") {
-		if (def.protocol) return "httpUrl";
-		return "url";
+	if (def.format === 'url') {
+		if (def.protocol) return 'httpUrl';
+		return 'url';
 	}
-	return typeof def.format === "string" ? def.format : undefined;
+	return typeof def.format === 'string' ? def.format : undefined;
 }

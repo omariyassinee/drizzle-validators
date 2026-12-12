@@ -2,5 +2,5 @@
 // `dv --config` flag). Plain object export — drizzle-kit accepts both
 // `defineConfig()` results and plain objects.
 export default {
-	schema: "./tests/fixtures/complex-schemas.ts",
+	schema: './tests/fixtures/complex-schemas.ts',
 };

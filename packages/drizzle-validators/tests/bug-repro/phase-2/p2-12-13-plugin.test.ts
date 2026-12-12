@@ -1,17 +1,10 @@
-import { expect, test } from "./_helpers";
-import { createServer } from "vite";
-import { drizzleValidators } from "../../../src/plugin";
-import { getResolvedPaths } from "../../../src/paths";
-import {
-	existsSync,
-	mkdirSync,
-	symlinkSync,
-	rmSync,
-	readdirSync,
-	writeFileSync,
-} from "node:fs";
-import { join, resolve } from "node:path";
-import { randomUUID } from "node:crypto";
+import { expect, test } from './_helpers';
+import { createServer } from 'vite';
+import { drizzleValidators } from '../../../src/plugin';
+import { getResolvedPaths } from '../../../src/paths';
+import { existsSync, mkdirSync, symlinkSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 // P2-12: the internal tmp scratch dir
 // (node_modules/.drizzle-validators/tmp) previously had NO explicit
@@ -41,7 +34,7 @@ export const usersB = sqliteTable("users_b", {
 });
 `;
 
-const VIRTUAL_MODULE_ID = "virtual:drizzle-validators";
+const VIRTUAL_MODULE_ID = 'virtual:drizzle-validators';
 
 /**
  * Fixture project OUTSIDE the repo's node_modules tree — vite's default
@@ -50,76 +43,48 @@ const VIRTUAL_MODULE_ID = "virtual:drizzle-validators";
  * for drizzle-orm/zod is provided by symlinking the repo's node_modules in.
  */
 function tmpFixtureProject(name: string): string {
-	const dir = join(
-		"/tmp",
-		"opencode",
-		`.p2-plugin-${name}-${randomUUID().slice(0, 6)}`,
-	);
+	const dir = join('/tmp', 'opencode', `.p2-plugin-${name}-${randomUUID().slice(0, 6)}`);
 	mkdirSync(dir, { recursive: true });
-	symlinkSync(
-		join(process.cwd(), "node_modules"),
-		join(dir, "node_modules"),
-		"dir",
-	);
+	symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'), 'dir');
 	return dir;
 }
 
 const CONFIG_V1 = `export default { schema: './schema-a.ts', dialect: 'sqlite' };`;
 const CONFIG_V2 = `export default { schema: './schema-b.ts', dialect: 'sqlite' };`;
 
-test("P2-12: internal tmp dir does not outlive the dev session (explicit close cleanup)", async () => {
-	const root = join(
-		"/tmp",
-		"opencode",
-		`.p2-plugin-close-${randomUUID().slice(0, 6)}`,
-	);
+test('P2-12: internal tmp dir does not outlive the dev session (explicit close cleanup)', async () => {
+	const root = join('/tmp', 'opencode', `.p2-plugin-close-${randomUUID().slice(0, 6)}`);
 	mkdirSync(root, { recursive: true });
-	symlinkSync(
-		join(process.cwd(), "node_modules"),
-		join(root, "node_modules"),
-		"dir",
-	);
-	writeFileSync(join(root, "schema.ts"), schemaA);
-	const plugin = drizzleValidators("zod", { schemaPath: "./schema.ts" });
+	symlinkSync(join(process.cwd(), 'node_modules'), join(root, 'node_modules'), 'dir');
+	writeFileSync(join(root, 'schema.ts'), schemaA);
+	const plugin = drizzleValidators('zod', { schemaPath: './schema.ts' });
 	const server = await createServer({
 		root: root,
 		plugins: [plugin],
 		server: { middlewareMode: true, ws: false },
 		optimizeDeps: { noDiscovery: true },
-		logLevel: "silent",
+		logLevel: 'silent',
 		resolve: {
 			alias: [
 				{
-					find: "drizzle-validators/refine",
-					replacement: resolve(process.cwd(), "src/refine.ts"),
+					find: 'drizzle-validators/refine',
+					replacement: resolve(process.cwd(), 'src/refine.ts'),
 				},
 			],
 		},
 	} as Parameters<typeof createServer>[0]);
 	try {
-		const code = (await server.ssrLoadModule(
-			VIRTUAL_MODULE_ID,
-		)) as Record<string, any>;
-		expect(code["usersAInsertSchema"]).toBeDefined();
+		const code = (await server.ssrLoadModule(VIRTUAL_MODULE_ID)) as Record<string, any>;
+		expect(code['usersAInsertSchema']).toBeDefined();
 		// the generation ran AND already cleaned up after itself: the tmp
 		// dir is removed immediately after each import, not at session end
-		const paths = getResolvedPaths(
-			join(root, "schema.ts"),
-			{},
-			root,
-			true,
-		);
+		const paths = getResolvedPaths(join(root, 'schema.ts'), {}, root, true);
 		expect(existsSync(paths.tmpDir)).toBe(false);
 	} finally {
 		await server.close();
 	}
 	// after close, the plugin's close-bound cleanup must have removed it
-	const paths = getResolvedPaths(
-		join(root, "schema.ts"),
-		{},
-		root,
-		true,
-	);
+	const paths = getResolvedPaths(join(root, 'schema.ts'), {}, root, true);
 	// poll for the async cleanup
 	for (let i = 0; i < 40; i++) {
 		if (!existsSync(paths.tmpDir)) break;
@@ -129,47 +94,43 @@ test("P2-12: internal tmp dir does not outlive the dev session (explicit close c
 	rmSync(root, { recursive: true, force: true });
 });
 
-test("P2-13: config rename re-binds the watcher and regenerates with the new schema", async () => {
-	const root = tmpFixtureProject("rename");
-	writeFileSync(join(root, "drizzle.config.ts"), CONFIG_V1);
-	writeFileSync(join(root, "schema-a.ts"), schemaA);
-	writeFileSync(join(root, "schema-b.ts"), schemaB);
-	const plugin = drizzleValidators("zod");
+test('P2-13: config rename re-binds the watcher and regenerates with the new schema', async () => {
+	const root = tmpFixtureProject('rename');
+	writeFileSync(join(root, 'drizzle.config.ts'), CONFIG_V1);
+	writeFileSync(join(root, 'schema-a.ts'), schemaA);
+	writeFileSync(join(root, 'schema-b.ts'), schemaB);
+	const plugin = drizzleValidators('zod');
 	const server = await createServer({
 		root,
 		plugins: [plugin],
 		server: { middlewareMode: true, ws: false },
 		optimizeDeps: { noDiscovery: true },
-		logLevel: "silent",
+		logLevel: 'silent',
 		watch: { usePolling: true, interval: 50 },
 		resolve: {
 			alias: [
 				{
-					find: "drizzle-validators/refine",
-					replacement: resolve(process.cwd(), "src/refine.ts"),
+					find: 'drizzle-validators/refine',
+					replacement: resolve(process.cwd(), 'src/refine.ts'),
 				},
 			],
 		},
 	} as Parameters<typeof createServer>[0]);
 	try {
-		const first = (await server.ssrLoadModule(
-			VIRTUAL_MODULE_ID,
-		)) as Record<string, any>;
-		expect(first["usersAInsertSchema"]).toBeDefined();
+		const first = (await server.ssrLoadModule(VIRTUAL_MODULE_ID)) as Record<string, any>;
+		expect(first['usersAInsertSchema']).toBeDefined();
 
 		// swap the config to point at schema-b (rename flow: unlink + add)
-		rmSync(join(root, "drizzle.config.ts"));
-		writeFileSync(join(root, "drizzle.config.ts"), CONFIG_V2);
+		rmSync(join(root, 'drizzle.config.ts'));
+		writeFileSync(join(root, 'drizzle.config.ts'), CONFIG_V2);
 
 		// wait for the plugin to notice and re-generate with schema-b
 		let second: Record<string, any> | null = null;
 		for (let i = 0; i < 80; i++) {
 			await new Promise((r) => setTimeout(r, 100));
 			try {
-				const mod = (await server.ssrLoadModule(
-					VIRTUAL_MODULE_ID,
-				)) as Record<string, any>;
-				if (mod["usersBInsertSchema"]) {
+				const mod = (await server.ssrLoadModule(VIRTUAL_MODULE_ID)) as Record<string, any>;
+				if (mod['usersBInsertSchema']) {
 					second = mod;
 					break;
 				}
@@ -177,7 +138,7 @@ test("P2-13: config rename re-binds the watcher and regenerates with the new sch
 				// mid-reload — keep polling
 			}
 		}
-		expect(second?.["usersBInsertSchema"]).toBeDefined();
+		expect(second?.['usersBInsertSchema']).toBeDefined();
 	} finally {
 		await server.close().catch(() => {});
 		rmSync(root, { recursive: true, force: true });

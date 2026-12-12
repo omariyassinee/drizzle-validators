@@ -13,7 +13,7 @@ export {
 	type RebuiltVObject,
 	type VEntriesOf,
 	type VErrorMessage,
-} from "../valibot-refine";
-export type { FieldErrorMapV } from "../valibot-error-map";
+} from '../valibot-refine';
+export type { FieldErrorMapV } from '../valibot-error-map';
 
-export { predictedVKeys, predictedVKeysObject, errorsOfV } from "../predictions/valibot";
+export { predictedVKeys, predictedVKeysObject, errorsOfV } from '../predictions/valibot';

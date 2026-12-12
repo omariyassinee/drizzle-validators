@@ -1,14 +1,9 @@
-import type { z } from "zod";
-import { STRING_FORMAT_NAMES, type StringFormat } from "./constants";
-import { DrizzleValidatorsError } from "./errors";
-import { resolveStringFormatName } from "./format-names";
-import { FORMAT_PARENT, SPECIFIC_FORMAT_KEYS } from "./predictions/core";
-import {
-	cloneSchemaWithDef,
-	cloneZodCheck,
-	getZodDef,
-	type InternalZodDef,
-} from "./zod-compat";
+import type { z } from 'zod';
+import { STRING_FORMAT_NAMES, type StringFormat } from './constants';
+import { DrizzleValidatorsError } from './errors';
+import { resolveStringFormatName } from './format-names';
+import { FORMAT_PARENT, SPECIFIC_FORMAT_KEYS } from './predictions/core';
+import { cloneSchemaWithDef, cloneZodCheck, getZodDef, type InternalZodDef } from './zod-compat';
 
 // ───────────────────────── Public Types ─────────────────────────
 
@@ -16,8 +11,7 @@ type IssueBase = z.core.$ZodIssueBase;
 type RawIssue<I extends IssueBase = z.core.$ZodIssue> = z.core.$ZodRawIssue<I>;
 
 export type ErrorMessage<I extends IssueBase = z.core.$ZodIssue> =
-	| string
-	| ((issue: RawIssue<I>) => string | undefined);
+	string | ((issue: RawIssue<I>) => string | undefined);
 
 type InvalidTypeIssue = z.core.$ZodIssueInvalidType;
 type TooSmallIssue = z.core.$ZodIssueTooSmall;
@@ -52,10 +46,7 @@ export type StringFormatErrorKeys = {
 	[K in StringFormat]?: ErrorMessage<StringFormatIssue>;
 };
 
-export interface StringErrorKeys
-	extends CommonErrorKeys,
-		SizedBoundErrorKeys,
-		StringFormatErrorKeys {
+export interface StringErrorKeys extends CommonErrorKeys, SizedBoundErrorKeys, StringFormatErrorKeys {
 	format?: ErrorMessage<StringFormatIssue>;
 	invalid_format?: ErrorMessage<StringFormatIssue>;
 	regex?: ErrorMessage<StringFormatIssue>;
@@ -77,9 +68,7 @@ export interface BigIntErrorKeys extends CommonErrorKeys, BoundErrorKeys {
 
 export interface DateErrorKeys extends CommonErrorKeys, BoundErrorKeys {}
 
-export interface SizedContainerErrorKeys
-	extends CommonErrorKeys,
-		SizedBoundErrorKeys {}
+export interface SizedContainerErrorKeys extends CommonErrorKeys, SizedBoundErrorKeys {}
 
 export interface ChoiceErrorKeys extends CommonErrorKeys {
 	invalid_value?: ErrorMessage<InvalidValueIssue>;
@@ -95,11 +84,7 @@ export interface GenericErrorKeys extends CommonErrorKeys {
 	unrecognized_keys?: ErrorMessage;
 }
 
-export type FieldErrorMap = StringErrorKeys &
-	NumberErrorKeys &
-	ChoiceErrorKeys &
-	ObjectErrorKeys &
-	GenericErrorKeys;
+export type FieldErrorMap = StringErrorKeys & NumberErrorKeys & ChoiceErrorKeys & ObjectErrorKeys & GenericErrorKeys;
 
 /**
  * Fallback key set when the core type is unknown AT TYPE-CHECK TIME. This
@@ -141,63 +126,58 @@ export type AnyCoreErrorKeys = CommonErrorKeys &
  *     per key, so a later layer restyles an earlier one without erasing keys
  *     the later layer did not mention.
  */
-export const MAP_ERROR = Symbol.for("drizzle-validators.error-map");
+export const MAP_ERROR = Symbol.for('drizzle-validators.error-map');
 
-export type NormalizedMap = Readonly<
-	Record<string, ErrorMessage<any> | undefined>
->;
+export type NormalizedMap = Readonly<Record<string, ErrorMessage<any> | undefined>>;
 
 type FallbackHandler = ((issue: Record<string, any>) => string | undefined) & {
 	[MAP_ERROR]?: NormalizedMap;
 };
 
 const VALID_MAP_KEYS: ReadonlySet<string> = new Set<string>([
-	"default",
-	"required",
-	"null",
-	"invalid_type",
-	"invalid_value",
-	"min",
-	"max",
-	"min_length",
-	"max_length",
-	"length",
-	"too_small",
-	"too_big",
-	"int",
-	"multiple_of",
-	"not_multiple_of",
-	"format",
-	"invalid_format",
-	"regex",
-	"starts_with",
-	"ends_with",
-	"includes",
-	"custom",
-	"unrecognized_keys",
-	"invalid_union",
+	'default',
+	'required',
+	'null',
+	'invalid_type',
+	'invalid_value',
+	'min',
+	'max',
+	'min_length',
+	'max_length',
+	'length',
+	'too_small',
+	'too_big',
+	'int',
+	'multiple_of',
+	'not_multiple_of',
+	'format',
+	'invalid_format',
+	'regex',
+	'starts_with',
+	'ends_with',
+	'includes',
+	'custom',
+	'unrecognized_keys',
+	'invalid_union',
 	...STRING_FORMAT_NAMES,
 ]);
 
-
 /** Keys that only ever fire on the core schema def, never on an attached check. */
 const CORE_ONLY_KEYS: ReadonlySet<string> = new Set<string>([
-	"required",
-	"null",
-	"invalid_type",
-	"invalid_value",
-	"unrecognized_keys",
-	"invalid_union",
+	'required',
+	'null',
+	'invalid_type',
+	'invalid_value',
+	'unrecognized_keys',
+	'invalid_union',
 ]);
 
-export function isPlainObject(
-	value: unknown,
-): value is Record<string, unknown> {
-	return Object.prototype.toString.call(value) === "[object Object]";
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return Object.prototype.toString.call(value) === '[object Object]';
 }
 
 export function normalizeEntry(entry: unknown, field: string): NormalizedMap {
-	if (typeof entry === "string" || typeof entry === "function") {
+	if (typeof entry === 'string' || typeof entry === 'function') {
 		return Object.freeze({ default: entry as ErrorMessage<any> });
 	}
 	if (!isPlainObject(entry)) {
@@ -209,11 +189,9 @@ export function normalizeEntry(entry: unknown, field: string): NormalizedMap {
 	for (const [key, value] of Object.entries(entry)) {
 		if (value === undefined) continue;
 		if (!VALID_MAP_KEYS.has(key)) {
-			throw new DrizzleValidatorsError(
-				`Unknown error map key "${key}" on field "${field}".`,
-			);
+			throw new DrizzleValidatorsError(`Unknown error map key "${key}" on field "${field}".`);
 		}
-		if (typeof value !== "string" && typeof value !== "function") {
+		if (typeof value !== 'string' && typeof value !== 'function') {
 			throw new DrizzleValidatorsError(
 				`Error map entry "${field}.${key}" must be a string or a function, received ${typeof value}.`,
 			);
@@ -224,28 +202,23 @@ export function normalizeEntry(entry: unknown, field: string): NormalizedMap {
 }
 
 function mapOf(errorFn: unknown): NormalizedMap | undefined {
-	return typeof errorFn === "function"
-		? (errorFn as FallbackHandler)[MAP_ERROR]
-		: undefined;
+	return typeof errorFn === 'function' ? (errorFn as FallbackHandler)[MAP_ERROR] : undefined;
 }
 
 /** True when `def` carries an explicit user-authored error (inline or `.setError()`). */
 export function isAuthoredError(def: InternalZodDef): boolean {
-	if (typeof def.error === "function") return mapOf(def.error) === undefined;
-	return typeof def.error === "string" || typeof def.message === "string";
+	if (typeof def.error === 'function') return mapOf(def.error) === undefined;
+	return typeof def.error === 'string' || typeof def.message === 'string';
 }
 
-function cascadeMaps(
-	prev: NormalizedMap | undefined,
-	next: NormalizedMap,
-): NormalizedMap {
+function cascadeMaps(prev: NormalizedMap | undefined, next: NormalizedMap): NormalizedMap {
 	return prev ? Object.freeze({ ...prev, ...next }) : next;
 }
 
 /** True when `inst` is a Zod check instance rather than a schema node. */
 function isCheckInstance(inst: unknown): boolean {
 	const d = getZodDef(inst);
-	return Boolean(d && typeof d.check === "string" && d.type === undefined);
+	return Boolean(d && typeof d.check === 'string' && d.type === undefined);
 }
 
 export interface SiteMeta {
@@ -256,19 +229,15 @@ export interface SiteMeta {
 }
 
 export function siteOf(def: InternalZodDef, isCheck: boolean): SiteMeta {
-	const isStringFormat =
-		def.check === "string_format" ||
-		(def.type === "string" && typeof def.format === "string");
-	const intCheck =
-		(def.check === "number_format" || def.type === "number") &&
-		/int/i.test(String(def.format ?? ""));
+	const isStringFormat = def.check === 'string_format' || (def.type === 'string' && typeof def.format === 'string');
+	const intCheck = (def.check === 'number_format' || def.type === 'number') && /int/i.test(String(def.format ?? ''));
 	const sizedOrigin =
-		def.check === "min_length" ||
-		def.check === "max_length" ||
-		def.check === "length_equals" ||
-		def.type === "string" ||
-		def.type === "array" ||
-		def.type === "set";
+		def.check === 'min_length' ||
+		def.check === 'max_length' ||
+		def.check === 'length_equals' ||
+		def.type === 'string' ||
+		def.type === 'array' ||
+		def.type === 'set';
 	return {
 		isCheck,
 		intCheck,
@@ -282,89 +251,76 @@ export function candidateKeys(issue: Record<string, any>, site: SiteMeta): strin
 	// format: "safeint" — they are numbers, so they must resolve `int`, never
 	// `invalid_type` (finding #5 in the final plan).
 	if (
-		(site.intCheck || issue.format === "safeint") &&
-		typeof issue.input === "number" &&
-		(issue.code === "invalid_type" || issue.code === "invalid_format")
+		(site.intCheck || issue.format === 'safeint') &&
+		typeof issue.input === 'number' &&
+		(issue.code === 'invalid_type' || issue.code === 'invalid_format')
 	) {
-		return ["int"];
+		return ['int'];
 	}
 
 	switch (issue.code) {
-		case "invalid_type":
-			if (issue.input === undefined) return ["required", "invalid_type"];
-			if (issue.input === null) return ["null", "invalid_type"];
-			return ["invalid_type"];
+		case 'invalid_type':
+			if (issue.input === undefined) return ['required', 'invalid_type'];
+			if (issue.input === null) return ['null', 'invalid_type'];
+			return ['invalid_type'];
 
-		case "invalid_value":
-			if (issue.input === undefined) return ["required", "invalid_type"];
-			if (issue.input === null) return ["null", "invalid_type"];
-			return ["invalid_value", "invalid_type"];
+		case 'invalid_value':
+			if (issue.input === undefined) return ['required', 'invalid_type'];
+			if (issue.input === null) return ['null', 'invalid_type'];
+			return ['invalid_value', 'invalid_type'];
 
-		case "too_small":
-			if (issue.exact) return ["length", "too_small"];
-			return site.sizedOrigin ||
-				issue.origin === "string" ||
-				issue.origin === "array" ||
-				issue.origin === "set"
-				? ["min_length", "min", "too_small"]
-				: ["min", "too_small"];
+		case 'too_small':
+			if (issue.exact) return ['length', 'too_small'];
+			return site.sizedOrigin || issue.origin === 'string' || issue.origin === 'array' || issue.origin === 'set'
+				? ['min_length', 'min', 'too_small']
+				: ['min', 'too_small'];
 
-		case "too_big":
-			if (issue.exact) return ["length", "too_big"];
-			return site.sizedOrigin ||
-				issue.origin === "string" ||
-				issue.origin === "array" ||
-				issue.origin === "set"
-				? ["max_length", "max", "too_big"]
-				: ["max", "too_big"];
+		case 'too_big':
+			if (issue.exact) return ['length', 'too_big'];
+			return site.sizedOrigin || issue.origin === 'string' || issue.origin === 'array' || issue.origin === 'set'
+				? ['max_length', 'max', 'too_big']
+				: ['max', 'too_big'];
 
-		case "not_multiple_of":
-			return ["multiple_of", "not_multiple_of"];
+		case 'not_multiple_of':
+			return ['multiple_of', 'not_multiple_of'];
 
-		case "custom":
-			return ["custom"];
+		case 'custom':
+			return ['custom'];
 
-		case "invalid_format": {
-			const rawFormat = site.formatName ?? String(issue.format ?? "");
+		case 'invalid_format': {
+			const rawFormat = site.formatName ?? String(issue.format ?? '');
 			const keys: string[] = [];
 			if (SPECIFIC_FORMAT_KEYS.has(rawFormat)) {
 				keys.push(rawFormat);
 				const parent = FORMAT_PARENT[rawFormat];
 				if (parent) keys.push(parent);
 			}
-			keys.push("format", "invalid_format");
+			keys.push('format', 'invalid_format');
 			return keys;
 		}
 
-		case "unrecognized_keys":
-			return ["unrecognized_keys"];
+		case 'unrecognized_keys':
+			return ['unrecognized_keys'];
 
-		case "invalid_union":
-			return ["invalid_union"];
+		case 'invalid_union':
+			return ['invalid_union'];
 
 		default:
 			return [];
 	}
 }
 
-function evaluateCandidates(
-	map: NormalizedMap,
-	keys: string[],
-	issue: Record<string, any>,
-): string | undefined {
-	for (const key of [...keys, "default"]) {
+function evaluateCandidates(map: NormalizedMap, keys: string[], issue: Record<string, any>): string | undefined {
+	for (const key of [...keys, 'default']) {
 		const entry = map[key];
 		if (entry === undefined) continue;
-		const resolved = typeof entry === "function" ? entry(issue as any) : entry;
+		const resolved = typeof entry === 'function' ? entry(issue as any) : entry;
 		if (resolved !== undefined) return resolved;
 	}
 	return undefined;
 }
 
-function makeFallbackHandler(
-	map: NormalizedMap,
-	site: SiteMeta,
-): FallbackHandler {
+function makeFallbackHandler(map: NormalizedMap, site: SiteMeta): FallbackHandler {
 	const handler: FallbackHandler = (issue: Record<string, any>) => {
 		// In Zod 4.6+, core def.error is also invoked as a fallback for check
 		// issues. Check issues are already handled by their own check-level
@@ -396,33 +352,33 @@ function touchesChecks(map: NormalizedMap): boolean {
 function checkCandidateKeys(checkDef: InternalZodDef): string[] {
 	const site = siteOf(checkDef, true);
 	switch (checkDef.check) {
-		case "min_length":
-			return ["min_length", "min", "too_small"];
-		case "max_length":
-			return ["max_length", "max", "too_big"];
-		case "length_equals":
-			return ["length", "too_small", "too_big"];
-		case "greater_than":
-			return ["min", "too_small"];
-		case "less_than":
-			return ["max", "too_big"];
-		case "multiple_of":
-			return ["multiple_of", "not_multiple_of"];
-		case "number_format":
-			return site.intCheck ? ["int"] : [];
-		case "string_format": {
-			const rawFormat = site.formatName ?? String(checkDef.format ?? "");
+		case 'min_length':
+			return ['min_length', 'min', 'too_small'];
+		case 'max_length':
+			return ['max_length', 'max', 'too_big'];
+		case 'length_equals':
+			return ['length', 'too_small', 'too_big'];
+		case 'greater_than':
+			return ['min', 'too_small'];
+		case 'less_than':
+			return ['max', 'too_big'];
+		case 'multiple_of':
+			return ['multiple_of', 'not_multiple_of'];
+		case 'number_format':
+			return site.intCheck ? ['int'] : [];
+		case 'string_format': {
+			const rawFormat = site.formatName ?? String(checkDef.format ?? '');
 			const keys: string[] = [];
 			if (SPECIFIC_FORMAT_KEYS.has(rawFormat)) {
 				keys.push(rawFormat);
 				const parent = FORMAT_PARENT[rawFormat];
 				if (parent) keys.push(parent);
 			}
-			keys.push("format", "invalid_format");
+			keys.push('format', 'invalid_format');
 			return keys;
 		}
-		case "custom":
-			return ["custom"];
+		case 'custom':
+			return ['custom'];
 		default:
 			return [];
 	}
@@ -439,10 +395,7 @@ function hasAnyCheckKey(map: NormalizedMap, checkDef: InternalZodDef): boolean {
  * Applies a normalized field error map to an unwrapped core Zod schema.
  * Purely clone-based (C1 invariant): never mutates `core` or its `checks`.
  */
-export function applyErrorMapToCore(
-	core: z.ZodTypeAny,
-	entry: NormalizedMap,
-): z.ZodTypeAny {
+export function applyErrorMapToCore(core: z.ZodTypeAny, entry: NormalizedMap): z.ZodTypeAny {
 	if (Object.keys(entry).length === 0) return core;
 	const def = getZodDef(core);
 	if (!def) return core;
@@ -455,7 +408,7 @@ export function applyErrorMapToCore(
 			const checkDef = getZodDef(check);
 			if (
 				!checkDef ||
-				checkDef.check === "overwrite" ||
+				checkDef.check === 'overwrite' ||
 				isAuthoredError(checkDef) ||
 				!hasAnyCheckKey(entry, checkDef)
 			) {
@@ -463,10 +416,7 @@ export function applyErrorMapToCore(
 			}
 			const merged = cascadeMaps(mapOf(checkDef.error), entry);
 			checksChanged = true;
-			return cloneZodCheck(
-				check,
-				makeFallbackHandler(merged, siteOf(checkDef, true)),
-			);
+			return cloneZodCheck(check, makeFallbackHandler(merged, siteOf(checkDef, true)));
 		});
 		if (checksChanged) overrides.checks = nextChecks;
 	}
@@ -476,7 +426,5 @@ export function applyErrorMapToCore(
 		overrides.error = makeFallbackHandler(merged, siteOf(def, false));
 	}
 
-	return Object.keys(overrides).length > 0
-		? cloneSchemaWithDef(core, overrides, "error map application")
-		: core;
+	return Object.keys(overrides).length > 0 ? cloneSchemaWithDef(core, overrides, 'error map application') : core;
 }

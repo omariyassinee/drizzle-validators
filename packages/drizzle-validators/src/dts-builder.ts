@@ -1,6 +1,6 @@
-import { dirname, join as joinPath, relative } from "node:path";
-import type { ValidatorTarget } from "./adapters/types";
-import type { GeneratedData } from "./types";
+import { dirname, join as joinPath, relative } from 'node:path';
+import type { ValidatorTarget } from './adapters/types';
+import type { GeneratedData } from './types';
 
 export function buildDts(opts: {
 	dtsLocation: string;
@@ -10,27 +10,21 @@ export function buildDts(opts: {
 	target: ValidatorTarget;
 	splitByTable: boolean;
 	refineDtsStatement?: string;
-	data: Pick<GeneratedData, "exportNames" | "tableCodes">;
+	data: Pick<GeneratedData, 'exportNames' | 'tableCodes'>;
 }): string {
-	const { dtsLocation, outputPath, outputDir, moduleId, target, splitByTable, refineDtsStatement, data } =
-		opts;
+	const { dtsLocation, outputPath, outputDir, moduleId, target, splitByTable, refineDtsStatement, data } = opts;
 	void target;
 	// The refine line (refineZSchema/refineVSchema) is adapter-driven;
 	// targets without a refine engine emit none.
 	const refineLines = refineDtsStatement ? [refineDtsStatement] : [];
 
-	let relImport = relative(dirname(dtsLocation), outputPath)
-		.replace(/\\/g, "/")
-		.replace(/\.ts$/, "");
-	if (!relImport.startsWith(".")) relImport = `./${relImport}`;
+	let relImport = relative(dirname(dtsLocation), outputPath).replace(/\\/g, '/').replace(/\.ts$/, '');
+	if (!relImport.startsWith('.')) relImport = `./${relImport}`;
 
 	const rootExportLines = [
 		...refineLines,
-		...data.exportNames.map(
-			(name) =>
-				`export const ${name}: (typeof import('${relImport}'))['${name}']`,
-		),
-	].join("\n  ");
+		...data.exportNames.map((name) => `export const ${name}: (typeof import('${relImport}'))['${name}']`),
+	].join('\n  ');
 
 	const subModuleDeclarations: string[] = [];
 	for (const tableName of data.tableCodes.keys()) {
@@ -40,27 +34,22 @@ export function buildDts(opts: {
 
 		const subRelImport = splitByTable
 			? (() => {
-					let p = relative(
-						dirname(dtsLocation),
-						joinPath(outputDir, `${tableName}.ts`),
-					)
-						.replace(/\\/g, "/")
-						.replace(/\.ts$/, "");
-					if (!p.startsWith(".")) p = `./${p}`;
+					let p = relative(dirname(dtsLocation), joinPath(outputDir, `${tableName}.ts`))
+						.replace(/\\/g, '/')
+						.replace(/\.ts$/, '');
+					if (!p.startsWith('.')) p = `./${p}`;
 					return p;
 				})()
 			: relImport;
 
 		const aliasLines = [
 			...refineLines,
-			`export const insertSchema: (typeof import('${subRelImport}'))['${splitByTable ? "insertSchema" : insertName}']`,
-			`export const selectSchema: (typeof import('${subRelImport}'))['${splitByTable ? "selectSchema" : selectName}']`,
-			`export const updateSchema: (typeof import('${subRelImport}'))['${splitByTable ? "updateSchema" : updateName}']`,
-		].join("\n  ");
+			`export const insertSchema: (typeof import('${subRelImport}'))['${splitByTable ? 'insertSchema' : insertName}']`,
+			`export const selectSchema: (typeof import('${subRelImport}'))['${splitByTable ? 'selectSchema' : selectName}']`,
+			`export const updateSchema: (typeof import('${subRelImport}'))['${splitByTable ? 'updateSchema' : updateName}']`,
+		].join('\n  ');
 
-		subModuleDeclarations.push(
-			`declare module '${moduleId}/${tableName}' {\n  ${aliasLines}\n}`,
-		);
+		subModuleDeclarations.push(`declare module '${moduleId}/${tableName}' {\n  ${aliasLines}\n}`);
 	}
 
 	return (
@@ -70,7 +59,7 @@ export function buildDts(opts: {
 		`declare module '${moduleId}' {\n` +
 		`  ${rootExportLines}\n` +
 		`}\n\n` +
-		subModuleDeclarations.join("\n\n") +
-		"\n"
+		subModuleDeclarations.join('\n\n') +
+		'\n'
 	);
 }

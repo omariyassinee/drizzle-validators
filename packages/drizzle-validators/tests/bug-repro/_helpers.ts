@@ -11,21 +11,17 @@
  *  - Where a bug is "silent loosening", the test asserts the loosening is
  *    detected (i.e. it fails today, proving the bug).
  */
-import { expect, test } from "bun:test";
+import { expect, test } from 'bun:test';
 
-export { default as pkg } from "../../package.json";
+export { default as pkg } from '../../package.json';
 
 /** Round-trip a schema through the serializer and evaluate the emitted code. */
 export async function roundtripEval(code: string): Promise<any> {
 	// Bun 1.4.0 returns the raw URL string as the default export for
 	// non-base64 data URIs — base64 encoding is required for the import
 	// to actually evaluate the module.
-	const base64Code = Buffer.from(
-		`import * as z from "zod";\nexport default ${code};`,
-	).toString("base64");
-	const mod = await import(
-		/* @vite-ignore */ `data:text/javascript;base64,${base64Code}`
-	);
+	const base64Code = Buffer.from(`import * as z from "zod";\nexport default ${code};`).toString('base64');
+	const mod = await import(/* @vite-ignore */ `data:text/javascript;base64,${base64Code}`);
 	return mod.default;
 }
 

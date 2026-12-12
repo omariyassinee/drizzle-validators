@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import * as esbuild from "esbuild";
+import { expect, test } from 'bun:test';
+import * as esbuild from 'esbuild';
 
 // NOTE: the entry must use NAMED zod imports. `import { z } from "zod"`
 // materializes zod's full namespace object (~454 KB minified) in ANY
@@ -19,19 +19,17 @@ async function bundle(entryCode: string): Promise<string> {
 			resolveDir: process.cwd(),
 		},
 		bundle: true,
-		format: "esm",
+		format: 'esm',
 		minify: true,
 		write: false,
 	});
-	return res.outputFiles[0]?.text ?? "";
+	return res.outputFiles[0]?.text ?? '';
 }
 
 function assertLocaleFree(bundledText: string): void {
 	// Locales must NOT be bundled
-	expect(
-		bundledText.includes("locales/ar.js") || bundledText.includes("العربية"),
-	).toBe(false);
-	expect(bundledText.includes("locales/zh-CN.js")).toBe(false);
+	expect(bundledText.includes('locales/ar.js') || bundledText.includes('العربية')).toBe(false);
+	expect(bundledText.includes('locales/zh-CN.js')).toBe(false);
 }
 
 function assertCompact(bundledText: string): void {
@@ -42,7 +40,7 @@ function assertCompact(bundledText: string): void {
 	expect(bundledText.length).toBeLessThan(120_000);
 }
 
-test("refineZSchema is tree-shakeable and does not bundle Zod locales or JSON schema generators", async () => {
+test('refineZSchema is tree-shakeable and does not bundle Zod locales or JSON schema generators', async () => {
 	const bundledText = await bundle(`
 ${ENTRY_PREFIX}
 export const refined = refineZSchema(base, (f) => ({
@@ -54,7 +52,7 @@ export const refined = refineZSchema(base, (f) => ({
 	assertCompact(bundledText);
 });
 
-test("refineZSchema errorMap path is tree-shakeable and locale-free", async () => {
+test('refineZSchema errorMap path is tree-shakeable and locale-free', async () => {
 	// The 2-arg declarative error map must not pull Zod locales or the JSON
 	// schema generators into the bundle. error-map.ts uses `import type { z }`
 	// (zero runtime Zod weight), so the map path should cost no more than the
@@ -71,7 +69,7 @@ export const mapped = refineZSchema(base, {
 	assertCompact(bundledText);
 });
 
-test("refineZSchema 3-arg callback + errorMap path is tree-shakeable and locale-free", async () => {
+test('refineZSchema 3-arg callback + errorMap path is tree-shakeable and locale-free', async () => {
 	// The 3-arg form (callback + fallback map) must also stay locale-free and
 	// under budget — the map is applied to the post-callback shape.
 	const bundledText = await bundle(`
@@ -87,7 +85,7 @@ export const refined = refineZSchema(
 	assertCompact(bundledText);
 });
 
-test("predictions subpath is tree-shakeable, pulls zero valibot/typebox, and stays under 120 KB", async () => {
+test('predictions subpath is tree-shakeable, pulls zero valibot/typebox, and stays under 120 KB', async () => {
 	const bundledText = await bundle(`
 import { predictedKeys, errorsOf } from "./dist/predictions/index.js";
 import { object, string, number } from "zod";
@@ -99,7 +97,7 @@ export const errors = errorsOf(schema, { email: 123 });
 
 	assertLocaleFree(bundledText);
 	assertCompact(bundledText);
-	expect(bundledText.includes("valibot")).toBe(false);
-	expect(bundledText.includes("typebox")).toBe(false);
-	expect(bundledText.includes("drizzle-orm")).toBe(false);
+	expect(bundledText.includes('valibot')).toBe(false);
+	expect(bundledText.includes('typebox')).toBe(false);
+	expect(bundledText.includes('drizzle-orm')).toBe(false);
 });
